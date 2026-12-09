@@ -1,0 +1,114 @@
+# Roadmap — UAM V1
+
+Chaque phase se ferme sur un critère vérifiable avant d'ouvrir la suivante.
+L'ordre est non négociable : modèle de données, filtre de secrets et import
+d'abord ; le serveur MCP vient en dernier, car la fiabilité de la mémoire
+repose sur ces fondations.
+
+## Vue d'ensemble
+
+| Phase | Objectif | Livrable | Critère de sortie |
+| --- | --- | --- | --- |
+| R0 | Trancher les choix techniques par la mesure | `specs/`, `benchmarks/`, rapport `BENCHMARK.md` | Modèle d'embedding et dimension `vector(N)` fixés ; choix de stack documentés avec mesures |
+| R1 | Socle de stockage | `docker-compose.yml` (PostgreSQL 16 + pgvector), migrations du schéma à 4 tables | Les 4 tables existent ; une recherche vectorielle de test répond ; redémarrage des conteneurs sans perte |
+| R2 | Filtre de secrets | Module de filtrage + jeu de tests par catégorie | T3 (volet filtre) et T10 (volet API) passent sur les faux secrets |
+| R3 | Importateur JSONL | Import idempotent, racines Windows + WSL2 configurables | T1, T2 et T9 passent ; aucun souvenir créé par l'import (ADR-3) |
+| R4 | Recherche et sauvegarde | API `search_memory` / `save_memory`, embeddings locaux | T4, T5, T7 et T10 passent au niveau API |
+| R5 | Validation humaine | CLI `uam pending`, `uam validate`, `uam reject`, `uam obsolete` | Transitions de statut traçables (`validated_by`, `verification_method`, date) |
+| R6 | Serveur MCP | Serveur stdio exposant `search_memory` et `save_memory` | T6 passe depuis un client MCP de test ; aucun outil de validation exposé |
+| R7 | Recette et intégration | Intégration Claude Code et passe d'acceptation complète | T1 à T12 passent ; relecture manuelle d'un échantillon importé |
+| R8 | V2 | Graphify et Obsidian | Non planifié avant la clôture de la V1 |
+
+## Phase R0 — Benchmark et décisions (clôturée)
+
+**Livré** : constitution (`mission.md`, `tech-stack.md`, cette roadmap),
+dataset synthétique FR/EN, harness de rappel et de fidélité pgvector, rapport
+`benchmarks/BENCHMARK.md`.
+
+**Sortie** : modèle d'embedding retenu, dimension `vector(N)` fixée, règles de
+décision pré-engagées et limites documentées. Toute modification du dossier de
+conception qui en découle est listée dans `BENCHMARK.md` et appliquée à part.
+
+## Phase R1 — Socle de stockage
+
+1. `docker-compose.yml` avec l'image `pgvector/pgvector:pg16`, volume nommé,
+   port publié sur `127.0.0.1` uniquement, healthcheck `pg_isready`.
+2. Migration initiale : `memory_sources`, `memory_episodes`, `memories`,
+   `memory_embeddings`, extension `vector`, index HNSW.
+3. Test de fumée : insertion de deux vecteurs, recherche `<=>`.
+
+**Sortie** : les 4 tables existent ; une recherche vectorielle répond ; les
+données survivent à un redémarrage des conteneurs (préparation de T11).
+
+## Phase R2 — Filtre de secrets
+
+1. Détecteurs : préfixes de clés (`sk-`, `ghp_`, `AKIA`), en-têtes
+   `Authorization: Bearer`, `password=`, `pwd:`, `secret=`, URL JDBC et
+   `postgres://` avec identifiants, blocs de clé privée, valeurs à forte
+   entropie.
+2. Remplacement par `[REDACTED:type]`, drapeau `redacted`, rejet au-delà d'un
+   seuil de secrets.
+3. Tests : un faux secret par catégorie ; un secret qui passe est bloquant.
+
+**Sortie** : le volet filtre de T3 et le volet API de T10 passent.
+
+## Phase R3 — Importateur JSONL
+
+1. Découverte des racines configurées (`UAM_PROJECT_ROOTS`) : Windows
+   `%USERPROFILE%\.claude\projects` et WSL2 ; déduplication par `session_id`.
+2. Comparaison `sha256` et reprise à `lines_read` ; une transaction par fichier.
+3. Parsing tolérant : une ligne invalide est journalisée et ignorée.
+4. Normalisation en événements, filtrage des secrets, déduplication par
+   `event_hash`, regroupement en épisodes (un tour, ADR-6).
+5. **ADR-3 : l'import ne crée aucun souvenir.** Il stocke uniquement des
+   épisodes nettoyés ; les souvenirs naissent via `save_memory`.
+
+**Sortie** : T1, T2 et T9 passent ; import en `--dry-run` initial (ADR-5).
+
+## Phase R4 — Recherche et sauvegarde
+
+1. `search_memory` : `VERIFIED` par défaut, `include_hypotheses` explicite et
+   étiqueté, filtres `memory_type`, `OBSOLETE` jamais renvoyé, `limit` 5 par
+   défaut et 20 maximum.
+2. `save_memory` : toujours `HYPOTHESIS`, filtrage des secrets, fusion d'un
+   souvenir quasi identique, refus de créer un `VERIFIED`.
+3. Embeddings calculés uniquement sur le contenu nettoyé ; nom du modèle stocké
+   avec chaque vecteur.
+
+**Sortie** : T4, T5, T7 et T10 passent au niveau API.
+
+## Phase R5 — Validation humaine
+
+1. `uam pending` : liste des hypothèses avec source et confiance.
+2. `uam validate <id> [--method ...]` : `HYPOTHESIS` → `VERIFIED`, renseigne
+   `validated_by`, `verification_method`, `validated_at`.
+3. `uam reject <id>` et `uam obsolete <id>` : transitions documentées.
+4. Aucune de ces actions n'est exposée via MCP ni accessible à l'agent.
+
+**Sortie** : chaque transition est auditée et testée ; Claude Code ne peut pas
+s'auto-valider (ADR-4).
+
+## Phase R6 — Serveur MCP
+
+1. Serveur stdio avec le SDK MCP Python, logs sur `stderr` uniquement.
+2. Deux outils : `search_memory`, `save_memory` ; schémas stricts.
+3. Test d'intégration : `initialize` puis `tools/list` puis appels d'outils.
+
+**Sortie** : T6 passe depuis un client MCP de test ; `stdout` reste du JSON-RPC
+pur.
+
+## Phase R7 — Recette et intégration Claude Code
+
+1. Intégration dans Claude Code (scope projet ou utilisateur, secrets en
+   variables d'environnement).
+2. Passe complète T1 à T12, y compris hors connexion (T12) et localhost
+   uniquement (T8).
+3. Relecture manuelle d'un échantillon importé ; vérification que les secrets
+   masqués le sont correctement.
+
+**Sortie** : T1 à T12 passent ; la V1 est acceptée.
+
+## Phase R8 — V2 (hors périmètre actuel)
+
+Graphify et Obsidian, puis, en V3 seulement, autres agents et réplication VPS
+après validation de ce qui peut quitter le poste.

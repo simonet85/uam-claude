@@ -1,0 +1,95 @@
+{
+  "generated_at": "2026-12-08T22:56:30+0000",
+  "note": "aggregate statistics only; no session content is read into the repository",
+  "roots": [
+    {
+      "root": "C:\\Users\\chris\\.claude\\projects",
+      "available": true,
+      "projects": 16,
+      "files": 87,
+      "lines": 37256,
+      "invalid_lines": 0,
+      "scanned_bytes": 134218337,
+      "truncated": true,
+      "read_errors": 0,
+      "line_types": {
+        "session-owner": 1322,
+        "api-request-route": 1073,
+        "queue-operation": 614,
+        "user": 4242,
+        "attachment": 4478,
+        "data-flow-records": 1488,
+        "atis-latch": 1968,
+        "last-prompt": 1962,
+        "api-request-shape": 96,
+        "api-request-blob": 2821,
+        "api-request": 3243,
+        "tools-used": 201,
+        "assistant": 7655,
+        "cost-state": 84,
+        "mode": 1589,
+        "permission-mode": 1067,
+        "file-history-snapshot": 266,
+        "ai-title": 1633,
+        "system": 455,
+        "file-history-delta": 651,
+        "derived-from": 3,
+        "pr-link": 345
+      },
+      "flags": {
+        "varchar2": true,
+        "ora_error": true,
+        "hibernate": true,
+        "pgvector": true,
+        "mcp": true,
+        "docker_wsl": true,
+        "bearer_header": true
+      },
+      "duration_s": 18.869
+    },
+    {
+      "root": "\\\\wsl.localhost\\Ubuntu-22.04\\home\\chris\\.claude\\projects",
+      "available": false,
+      "projects": 0,
+      "files": 0,
+      "lines": 0,
+      "invalid_lines": 0,
+      "scanned_bytes": 0,
+      "truncated": false,
+      "read_errors": 0,
+      "line_types": {},
+      "flags": {
+        "varchar2": false,
+        "ora_error": false,
+        "hibernate": false,
+        "pgvector": false,
+        "mcp": false,
+        "docker_wsl": false,
+        "bearer_header": false
+      },
+      "reason": "cannot access root: OSError"
+    },
+    {
+      "root": "\\\\wsl$\\Ubuntu-22.04\\home\\chris\\.claude\\projects",
+      "available": false,
+      "projects": 0,
+      "files": 0,
+      "lines": 0,
+      "invalid_lines": 0,
+      "scanned_bytes": 0,
+      "truncated": false,
+      "read_errors": 0,
+      "line_types": {},
+      "flags": {
+        "varchar2": false,
+        "ora_error": false,
+        "hibernate": false,
+        "pgvector": false,
+        "mcp": false,
+        "docker_wsl": false,
+        "bearer_header": false
+      },
+      "reason": "cannot access root: OSError"
+    }
+  ]
+}

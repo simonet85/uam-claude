@@ -1,0 +1,10 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# Benchmark caches (models and embeddings are large and reproducible)
+benchmarks/.cache/

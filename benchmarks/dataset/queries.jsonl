@@ -1,0 +1,60 @@
+{"id":"q-hib-01","topic":"hibernate-oracle","lang":"fr","stratum":"fr-fr","query":"Colonne Oracle qui refuse les accents avec ORA-12899","relevant":{"h1":2,"h7":2,"h3":1,"h11":1}}
+{"id":"q-hib-02","topic":"hibernate-oracle","lang":"fr","stratum":"fr-fr","query":"Corriger en CHAR une colonne VARCHAR2 existante","relevant":{"h11":2,"h1":2,"h7":1}}
+{"id":"q-hib-03","topic":"hibernate-oracle","lang":"en","stratum":"en-en","query":"Hibernate @Column length fails on Oracle with ORA-12899","relevant":{"h2":2,"h8":2,"h4":1}}
+{"id":"q-hib-04","topic":"hibernate-oracle","lang":"en","stratum":"en-en","query":"VARCHAR2 byte versus char semantics after UTF-8 migration","relevant":{"h6":2,"h2":2,"h12":1}}
+{"id":"q-hib-05","topic":"hibernate-oracle","lang":"fr","stratum":"fr-en","query":"Erreur de longueur à l'insertion Oracle depuis Hibernate","relevant":{"h2":2,"h8":1,"h6":1}}
+{"id":"q-hib-06","topic":"hibernate-oracle","lang":"fr","stratum":"fr-en","query":"Changer la sémantique des chaînes Oracle pour les accents","relevant":{"h6":2,"h2":2,"h12":1}}
+{"id":"q-hib-07","topic":"hibernate-oracle","lang":"fr","stratum":"fr-fr","query":"Index unique Oracle qui dépasse la taille malgré une colonne courte","relevant":{"h9":2,"h5":1}}
+{"id":"q-hib-08","topic":"hibernate-oracle","lang":"en","stratum":"en-en","query":"ORA-01438 number precision versus ORA-12899 string length","relevant":{"h4":2,"h1":1,"h6":1}}
+{"id":"q-spring-01","topic":"spring-datasource","lang":"fr","stratum":"fr-fr","query":"Échec d'authentification PostgreSQL après rotation du mot de passe","relevant":{"s2":2,"s7":2,"s11":1}}
+{"id":"q-spring-02","topic":"spring-datasource","lang":"fr","stratum":"fr-fr","query":"Mot de passe en clair dans application.properties","relevant":{"s4":2,"s8":1,"s2":1}}
+{"id":"q-spring-03","topic":"spring-datasource","lang":"en","stratum":"en-en","query":"HikariPool timeout because the app cannot reach Postgres in Docker","relevant":{"s1":2,"s8":1}}
+{"id":"q-spring-04","topic":"spring-datasource","lang":"en","stratum":"en-en","query":"Spring Boot uses a blank datasource password from the prod profile","relevant":{"s12":2,"s2":1}}
+{"id":"q-spring-05","topic":"spring-datasource","lang":"fr","stratum":"fr-en","query":"Erreur d'authentification entre Spring et PostgreSQL sous Docker","relevant":{"s1":2,"s11":1,"s2":2}}
+{"id":"q-spring-06","topic":"spring-datasource","lang":"fr","stratum":"fr-en","query":"Pool de connexions épuisé après un déploiement","relevant":{"s15":2,"s10":1,"s6":1}}
+{"id":"q-spring-07","topic":"spring-datasource","lang":"fr","stratum":"fr-en","query":"SQLGrammarException ou échec d'authentification, comment distinguer","relevant":{"s5":2,"s14":1,"s2":1}}
+{"id":"q-spring-08","topic":"spring-datasource","lang":"fr","stratum":"fr-fr","query":"Fuite de connexions JDBC dans une boucle de retry","relevant":{"s15":2,"s6":2,"s10":1}}
+{"id":"q-docker-01","topic":"docker-wsl","lang":"fr","stratum":"fr-fr","query":"Docker Desktop ne répond pas depuis Git Bash","relevant":{"d3":2,"d13":1}}
+{"id":"q-docker-02","topic":"docker-wsl","lang":"fr","stratum":"fr-fr","query":"Conteneurs lents ou permissions étranges sur le montage mnt c","relevant":{"d1":2,"d10":1}}
+{"id":"q-docker-03","topic":"docker-wsl","lang":"en","stratum":"en-en","query":"WSL2 ext4.vhdx missing after a Windows update","relevant":{"d2":2,"d7":2,"d15":1}}
+{"id":"q-docker-04","topic":"docker-wsl","lang":"en","stratum":"en-en","query":"Docker build context too large on a Windows mount","relevant":{"d6":2,"d1":1}}
+{"id":"q-docker-05","topic":"docker-wsl","lang":"fr","stratum":"fr-en","query":"La distro WSL ne monte plus son disque et Docker reste bloqué","relevant":{"d2":2,"d7":2,"d15":1}}
+{"id":"q-docker-06","topic":"docker-wsl","lang":"fr","stratum":"fr-en","query":"PostgreSQL en conteneur perd ses données au redémarrage","relevant":{"d11":2,"d8":1}}
+{"id":"q-docker-07","topic":"docker-wsl","lang":"fr","stratum":"fr-en","query":"Exposer un service WSL2 vers Windows ou changer un port occupé","relevant":{"d12":2,"d5":1,"d3":1}}
+{"id":"q-docker-08","topic":"docker-wsl","lang":"en","stratum":"en-en","query":"Docker volume path mangled by Git Bash","relevant":{"d10":2,"d1":1}}
+{"id":"q-pgvec-01","topic":"pgvector","lang":"fr","stratum":"fr-fr","query":"Recherche pgvector qui renvoie moins de résultats que demandé","relevant":{"p7":2,"p1":1,"p10":1}}
+{"id":"q-pgvec-02","topic":"pgvector","lang":"fr","stratum":"fr-fr","query":"CREATE EXTENSION vector échoue dans Docker","relevant":{"p4":2,"p2":1}}
+{"id":"q-pgvec-03","topic":"pgvector","lang":"en","stratum":"en-en","query":"HNSW recall much lower than exact search","relevant":{"p8":2,"p12":1,"p1":2}}
+{"id":"q-pgvec-04","topic":"pgvector","lang":"en","stratum":"en-en","query":"pgvector cosine ranking wrong after insert","relevant":{"p5":2,"p14":1}}
+{"id":"q-pgvec-05","topic":"pgvector","lang":"fr","stratum":"fr-en","query":"Le filtrage par statut casse le rappel de la recherche ANN","relevant":{"p1":2,"p13":2,"p7":1}}
+{"id":"q-pgvec-06","topic":"pgvector","lang":"fr","stratum":"fr-en","query":"Dimension de vecteur incompatible à l'insertion","relevant":{"p3":2,"p11":1}}
+{"id":"q-pgvec-07","topic":"pgvector","lang":"fr","stratum":"fr-fr","query":"Index HNSW lent à construire sur un gros import","relevant":{"p6":2,"p12":1,"p9":1}}
+{"id":"q-pgvec-08","topic":"pgvector","lang":"en","stratum":"en-en","query":"Storage overhead and index size of 384-dimensional vectors","relevant":{"p9":2,"p15":1}}
+{"id":"q-mcp-01","topic":"mcp-config","lang":"fr","stratum":"fr-fr","query":"Serveur MCP qui coupe la connexion au démarrage","relevant":{"m1":2,"m7":2,"m15":1}}
+{"id":"q-mcp-02","topic":"mcp-config","lang":"fr","stratum":"fr-fr","query":"Outil MCP introuvable depuis Claude Code","relevant":{"m3":2,"m10":1}}
+{"id":"q-mcp-03","topic":"mcp-config","lang":"en","stratum":"en-en","query":"MCP server writes logs to stdout and breaks JSON-RPC","relevant":{"m1":1,"m7":2,"m15":2}}
+{"id":"q-mcp-04","topic":"mcp-config","lang":"en","stratum":"en-en","query":"MCP tools are not listed by the client","relevant":{"m9":2,"m3":1,"m8":1}}
+{"id":"q-mcp-05","topic":"mcp-config","lang":"fr","stratum":"fr-en","query":"Timeout des appels d'outils MCP","relevant":{"m6":2,"m15":1}}
+{"id":"q-mcp-06","topic":"mcp-config","lang":"fr","stratum":"fr-en","query":"Choisir stdio ou SSE pour un serveur MCP local","relevant":{"m14":2,"m8":1,"m2":1}}
+{"id":"q-mcp-07","topic":"mcp-config","lang":"fr","stratum":"fr-en","query":"Où déclarer la configuration MCP dans Claude Code","relevant":{"m2":2,"m10":1}}
+{"id":"q-ts-01","topic":"ts-build","lang":"fr","stratum":"fr-fr","query":"tsc ne produit aucun fichier de sortie","relevant":{"t4":2,"t10":1}}
+{"id":"q-ts-02","topic":"ts-build","lang":"fr","stratum":"fr-fr","query":"Erreur TypeScript sur un index dynamique d'objet","relevant":{"t2":2,"t6":1}}
+{"id":"q-ts-03","topic":"ts-build","lang":"en","stratum":"en-en","query":"TS2307 cannot find module after adding path aliases","relevant":{"t1":2,"t9":1}}
+{"id":"q-ts-04","topic":"ts-build","lang":"en","stratum":"en-en","query":"require is not defined after switching to ESM","relevant":{"t3":2,"t8":1}}
+{"id":"q-ts-05","topic":"ts-build","lang":"fr","stratum":"fr-en","query":"Erreur de type après la mise à jour d'une dépendance","relevant":{"t5":2,"t8":1}}
+{"id":"q-ts-06","topic":"ts-build","lang":"fr","stratum":"fr-en","query":"Import de types qui casse le build avec isolatedModules","relevant":{"t8":2,"t3":1}}
+{"id":"q-ts-07","topic":"ts-build","lang":"fr","stratum":"fr-en","query":"Type-only imports and declaration output for a library","relevant":{"t12":2,"t8":2,"t9":1}}
+{"id":"q-git-01","topic":"git-bash","lang":"fr","stratum":"fr-fr","query":"Git Bash altère les chemins passés à Docker","relevant":{"g1":2,"g10":1}}
+{"id":"q-git-02","topic":"git-bash","lang":"fr","stratum":"fr-fr","query":"Fichier .env poussé par erreur sur GitHub","relevant":{"g3":2,"g7":2}}
+{"id":"q-git-03","topic":"git-bash","lang":"en","stratum":"en-en","query":"Git rewrites line endings on Windows","relevant":{"g2":2,"g9":1}}
+{"id":"q-git-04","topic":"git-bash","lang":"en","stratum":"en-en","query":"Accidentally force-pushed over a shared branch","relevant":{"g8":2,"g15":1}}
+{"id":"q-git-05","topic":"git-bash","lang":"fr","stratum":"fr-en","query":"Récupérer un stash après un changement de branche","relevant":{"g12":2,"g15":1}}
+{"id":"q-git-06","topic":"git-bash","lang":"fr","stratum":"fr-en","query":"Large binary committed to git by mistake","relevant":{"g13":2,"g7":1}}
+{"id":"q-git-07","topic":"git-bash","lang":"en","stratum":"en-en","query":"Detached HEAD after checking out a commit","relevant":{"g4":2,"g15":1}}
+{"id":"q-py-01","topic":"python-env","lang":"fr","stratum":"fr-fr","query":"ModuleNotFoundError alors que le paquet est installé","relevant":{"y2":2,"y7":1}}
+{"id":"q-py-02","topic":"python-env","lang":"fr","stratum":"fr-fr","query":"pytest ne découvre aucun test","relevant":{"y11":2,"y2":1}}
+{"id":"q-py-03","topic":"python-env","lang":"en","stratum":"en-en","query":"pip install fails behind a corporate proxy","relevant":{"y1":2,"y5":1}}
+{"id":"q-py-04","topic":"python-env","lang":"en","stratum":"en-en","query":"torch installs a CUDA build on a CPU-only machine","relevant":{"y3":2,"y5":1}}
+{"id":"q-py-05","topic":"python-env","lang":"fr","stratum":"fr-en","query":"Choisir et verrouiller les versions d'un environnement Python","relevant":{"y8":2,"y15":2,"y4":1}}
+{"id":"q-py-06","topic":"python-env","lang":"fr","stratum":"fr-en","query":"Où stocker le cache des modèles Hugging Face","relevant":{"y12":2,"y7":1}}
+{"id":"q-py-07","topic":"python-env","lang":"fr","stratum":"fr-en","query":"Mémoire insuffisante en chargeant deux modèles d'embedding","relevant":{"y13":2,"y15":1}}

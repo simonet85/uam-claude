@@ -1,0 +1,2280 @@
+{
+  "generated_at": "2026-12-08T22:54:15+0000",
+  "env": {
+    "python": "3.11.0 (main, Oct 24 2022, 18:26:48) [MSC v.1933 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+    "cpu_count": 8,
+    "torch": "2.13.0+cpu",
+    "transformers": "5.15.1",
+    "numpy": "2.4.6",
+    "hf_home": "C:\\Users\\chris\\IdeaProjects\\uam\\benchmarks\\.cache\\hf"
+  },
+  "dataset": {
+    "stats": {
+      "episodes": 120,
+      "queries": 60,
+      "strata": {
+        "en-en": 20,
+        "fr-fr": 19,
+        "fr-en": 21
+      },
+      "topics": {
+        "hibernate-oracle": {
+          "episodes": 15,
+          "fr": 8,
+          "en": 7
+        },
+        "spring-datasource": {
+          "episodes": 15,
+          "fr": 7,
+          "en": 8
+        },
+        "docker-wsl": {
+          "episodes": 15,
+          "fr": 7,
+          "en": 8
+        },
+        "pgvector": {
+          "episodes": 15,
+          "fr": 7,
+          "en": 8
+        },
+        "mcp-config": {
+          "episodes": 15,
+          "fr": 7,
+          "en": 8
+        },
+        "ts-build": {
+          "episodes": 15,
+          "fr": 7,
+          "en": 8
+        },
+        "git-bash": {
+          "episodes": 15,
+          "fr": 7,
+          "en": 8
+        },
+        "python-env": {
+          "episodes": 15,
+          "fr": 7,
+          "en": 8
+        }
+      },
+      "episode_langs": {
+        "fr": 57,
+        "en": 63
+      }
+    },
+    "episodes_sha256": "564dd3896f80eaffd8a4692171bef9ca794fb742ef195eba0282f99f1e2c356d",
+    "queries_sha256": "ce078c521e128873d959d95b87b5a5fe424fd0e7ea8e5fdb626ae6d137ac2196"
+  },
+  "models": {
+    "e5-small": {
+      "model": "e5-small",
+      "model_id": "intfloat/multilingual-e5-small",
+      "dim": 384,
+      "max_length": 512,
+      "threads": 4,
+      "batch_size": 16,
+      "hf_cache_warm": false,
+      "artifact_bytes": 0,
+      "load_time_s": 74.08189670000047,
+      "encode_corpus_s": 26.645996899999773,
+      "truncation": {
+        "episodes": 0,
+        "queries": 0,
+        "episode_pct": 0.0
+      },
+      "rss_after_load_mb": 70.83203125,
+      "rss_after_encode_mb": 167.484375,
+      "latency_ms": {
+        "mean": 119.21447999993688,
+        "p50": 83.13350000025821,
+        "p95": 270.6373749996598
+      },
+      "metrics": {
+        "overall": {
+          "recall@1": {
+            "mean": 0.7333333333333333,
+            "lo": 0.6329166666666667,
+            "hi": 0.8333333333333334,
+            "n": 60
+          },
+          "recall@3": {
+            "mean": 0.8166666666666667,
+            "lo": 0.7166666666666667,
+            "hi": 0.9,
+            "n": 60
+          },
+          "mrr@10": {
+            "mean": 0.792638888888889,
+            "lo": 0.7072152777777778,
+            "hi": 0.87753125,
+            "n": 60
+          },
+          "ndcg@10": {
+            "mean": 0.7753603260901366,
+            "lo": 0.709911190516201,
+            "hi": 0.8362018236410675,
+            "n": 60
+          },
+          "gold_in_top10_rate": {
+            "mean": 0.9333333333333333,
+            "n": 60
+          },
+          "best_gold_rank": {
+            "mean": 1.8571428571428572,
+            "lo": 1.3392857142857142,
+            "hi": 2.4642857142857144,
+            "n": 56
+          }
+        },
+        "by_stratum": {
+          "en-en": {
+            "recall@1": {
+              "mean": 0.95,
+              "lo": 0.85,
+              "hi": 1.0,
+              "n": 20
+            },
+            "recall@3": {
+              "mean": 1.0,
+              "lo": 1.0,
+              "hi": 1.0,
+              "n": 20
+            },
+            "mrr@10": {
+              "mean": 0.975,
+              "lo": 0.925,
+              "hi": 1.0,
+              "n": 20
+            },
+            "ndcg@10": {
+              "mean": 0.9204328917477886,
+              "lo": 0.8888173317842015,
+              "hi": 0.9488610661828357,
+              "n": 20
+            },
+            "gold_in_top10_rate": {
+              "mean": 1.0,
+              "n": 20
+            },
+            "best_gold_rank": {
+              "mean": 1.05,
+              "lo": 1.0,
+              "hi": 1.15,
+              "n": 20
+            }
+          },
+          "fr-fr": {
+            "recall@1": {
+              "mean": 0.7894736842105263,
+              "lo": 0.5789473684210527,
+              "hi": 0.9473684210526315,
+              "n": 19
+            },
+            "recall@3": {
+              "mean": 0.8421052631578947,
+              "lo": 0.6842105263157895,
+              "hi": 1.0,
+              "n": 19
+            },
+            "mrr@10": {
+              "mean": 0.8403508771929825,
+              "lo": 0.6894298245614036,
+              "hi": 0.9578947368421052,
+              "n": 19
+            },
+            "ndcg@10": {
+              "mean": 0.8280294221056277,
+              "lo": 0.7468136197986802,
+              "hi": 0.8964398719701656,
+              "n": 19
+            },
+            "gold_in_top10_rate": {
+              "mean": 1.0,
+              "n": 19
+            },
+            "best_gold_rank": {
+              "mean": 2.0,
+              "lo": 1.105263157894737,
+              "hi": 3.0539473684210514,
+              "n": 19
+            }
+          },
+          "fr-en": {
+            "recall@1": {
+              "mean": 0.47619047619047616,
+              "lo": 0.28452380952380957,
+              "hi": 0.6666666666666666,
+              "n": 21
+            },
+            "recall@3": {
+              "mean": 0.6190476190476191,
+              "lo": 0.38095238095238093,
+              "hi": 0.8095238095238095,
+              "n": 21
+            },
+            "mrr@10": {
+              "mean": 0.5757936507936507,
+              "lo": 0.38330357142857147,
+              "hi": 0.7520535714285713,
+              "n": 21
+            },
+            "ndcg@10": {
+              "mean": 0.5895429862116902,
+              "lo": 0.4402660445318985,
+              "hi": 0.715447227172595,
+              "n": 21
+            },
+            "gold_in_top10_rate": {
+              "mean": 0.8095238095238095,
+              "n": 21
+            },
+            "best_gold_rank": {
+              "mean": 2.6470588235294117,
+              "lo": 1.5294117647058822,
+              "hi": 3.9411764705882355,
+              "n": 17
+            }
+          }
+        }
+      },
+      "per_query": [
+        {
+          "id": "q-hib-01",
+          "stratum": "fr-fr",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9491173747220929,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-02",
+          "stratum": "fr-fr",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8642203869628404,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-03",
+          "stratum": "en-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9657811358291746,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-04",
+          "stratum": "en-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8885994691336017,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-05",
+          "stratum": "fr-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "ndcg@10": 0.4329202025692137,
+          "best_gold_rank": 6
+        },
+        {
+          "id": "q-hib-06",
+          "stratum": "fr-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.1,
+          "ndcg@10": 0.1608062983790299,
+          "best_gold_rank": 10
+        },
+        {
+          "id": "q-hib-07",
+          "stratum": "fr-fr",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9091417955461737,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-08",
+          "stratum": "en-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.878961873034099,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-01",
+          "stratum": "fr-fr",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9514426589871553,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-02",
+          "stratum": "fr-fr",
+          "topic": "spring-datasource",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "ndcg@10": 0.4733739098003236,
+          "best_gold_rank": 6
+        },
+        {
+          "id": "q-spring-03",
+          "stratum": "en-en",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-04",
+          "stratum": "en-en",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9058464496821221,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-05",
+          "stratum": "fr-en",
+          "topic": "spring-datasource",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.683286284108649,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-spring-06",
+          "stratum": "fr-en",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8069208464393397,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-07",
+          "stratum": "fr-en",
+          "topic": "spring-datasource",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.2,
+          "ndcg@10": 0.6440580160927207,
+          "best_gold_rank": 5
+        },
+        {
+          "id": "q-spring-08",
+          "stratum": "fr-fr",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9790187994940358,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-01",
+          "stratum": "fr-fr",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9639404333166532,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-02",
+          "stratum": "fr-fr",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-03",
+          "stratum": "en-en",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9514426589871553,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-04",
+          "stratum": "en-en",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9180385079206221,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-05",
+          "stratum": "fr-en",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.6732934624429354,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-06",
+          "stratum": "fr-en",
+          "topic": "docker-wsl",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.0,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-docker-07",
+          "stratum": "fr-en",
+          "topic": "docker-wsl",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.7002755876478819,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-docker-08",
+          "stratum": "en-en",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-01",
+          "stratum": "fr-fr",
+          "topic": "pgvector",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.1,
+          "ndcg@10": 0.4669168699687861,
+          "best_gold_rank": 10
+        },
+        {
+          "id": "q-pgvec-02",
+          "stratum": "fr-fr",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9091417955461737,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-03",
+          "stratum": "en-en",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9143091486983557,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-04",
+          "stratum": "en-en",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.91311732856428,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-05",
+          "stratum": "fr-en",
+          "topic": "pgvector",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.18543279769614657,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-pgvec-06",
+          "stratum": "fr-en",
+          "topic": "pgvector",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.125,
+          "ndcg@10": 0.43441335717859997,
+          "best_gold_rank": 8
+        },
+        {
+          "id": "q-pgvec-07",
+          "stratum": "fr-fr",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.7262287617954056,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-08",
+          "stratum": "en-en",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9639404333166532,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-mcp-01",
+          "stratum": "fr-fr",
+          "topic": "mcp-config",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.6951868998726222,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-mcp-02",
+          "stratum": "fr-fr",
+          "topic": "mcp-config",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.2,
+          "ndcg@10": 0.4933965394160924,
+          "best_gold_rank": 5
+        },
+        {
+          "id": "q-mcp-03",
+          "stratum": "en-en",
+          "topic": "mcp-config",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9143091486983557,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-mcp-04",
+          "stratum": "en-en",
+          "topic": "mcp-config",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.7002755876478819,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-mcp-05",
+          "stratum": "fr-en",
+          "topic": "mcp-config",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.91311732856428,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-mcp-06",
+          "stratum": "fr-en",
+          "topic": "mcp-config",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8124580632741002,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-mcp-07",
+          "stratum": "fr-en",
+          "topic": "mcp-config",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-01",
+          "stratum": "fr-fr",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.944847956559586,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-02",
+          "stratum": "fr-fr",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-03",
+          "stratum": "en-en",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-04",
+          "stratum": "en-en",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.944847956559586,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-05",
+          "stratum": "fr-en",
+          "topic": "ts-build",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.0,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-ts-06",
+          "stratum": "fr-en",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-07",
+          "stratum": "fr-en",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9072836011519267,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-01",
+          "stratum": "fr-fr",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9639404333166532,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-02",
+          "stratum": "fr-fr",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-03",
+          "stratum": "en-en",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9639404333166532,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-04",
+          "stratum": "en-en",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-05",
+          "stratum": "fr-en",
+          "topic": "git-bash",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.6042031670319338,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-git-06",
+          "stratum": "fr-en",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-07",
+          "stratum": "en-en",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9327783893101107,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-01",
+          "stratum": "fr-fr",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-02",
+          "stratum": "fr-fr",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9639404333166532,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-03",
+          "stratum": "en-en",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-04",
+          "stratum": "en-en",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-05",
+          "stratum": "fr-en",
+          "topic": "python-env",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.11699506935449569,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-py-06",
+          "stratum": "fr-en",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-07",
+          "stratum": "fr-en",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        }
+      ],
+      "status": "ok"
+    },
+    "minilm": {
+      "model": "minilm",
+      "model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "dim": 384,
+      "max_length": 512,
+      "threads": 4,
+      "batch_size": 16,
+      "hf_cache_warm": false,
+      "artifact_bytes": 0,
+      "load_time_s": 64.36787579999964,
+      "encode_corpus_s": 18.88880699999936,
+      "truncation": {
+        "episodes": 0,
+        "queries": 0,
+        "episode_pct": 0.0
+      },
+      "rss_after_load_mb": 58.19921875,
+      "rss_after_encode_mb": 125.56640625,
+      "latency_ms": {
+        "mean": 81.4298500000253,
+        "p50": 61.807300000054965,
+        "p95": 177.37742000003882
+      },
+      "metrics": {
+        "overall": {
+          "recall@1": {
+            "mean": 0.6333333333333333,
+            "lo": 0.5162500000000001,
+            "hi": 0.75,
+            "n": 60
+          },
+          "recall@3": {
+            "mean": 0.7666666666666667,
+            "lo": 0.66625,
+            "hi": 0.8666666666666667,
+            "n": 60
+          },
+          "mrr@10": {
+            "mean": 0.7209920634920636,
+            "lo": 0.6166607142857143,
+            "hi": 0.8153298611111112,
+            "n": 60
+          },
+          "ndcg@10": {
+            "mean": 0.7299833554683307,
+            "lo": 0.6599603227556536,
+            "hi": 0.7951537990984204,
+            "n": 60
+          },
+          "gold_in_top10_rate": {
+            "mean": 0.9,
+            "n": 60
+          },
+          "best_gold_rank": {
+            "mean": 1.9074074074074074,
+            "lo": 1.4444444444444444,
+            "hi": 2.462962962962963,
+            "n": 54
+          }
+        },
+        "by_stratum": {
+          "en-en": {
+            "recall@1": {
+              "mean": 0.7,
+              "lo": 0.5,
+              "hi": 0.9,
+              "n": 20
+            },
+            "recall@3": {
+              "mean": 0.9,
+              "lo": 0.75,
+              "hi": 1.0,
+              "n": 20
+            },
+            "mrr@10": {
+              "mean": 0.8083333333333332,
+              "lo": 0.6666666666666667,
+              "hi": 0.9333333333333333,
+              "n": 20
+            },
+            "ndcg@10": {
+              "mean": 0.8133193493012854,
+              "lo": 0.7310355637803118,
+              "hi": 0.8939555266172896,
+              "n": 20
+            },
+            "gold_in_top10_rate": {
+              "mean": 1.0,
+              "n": 20
+            },
+            "best_gold_rank": {
+              "mean": 1.75,
+              "lo": 1.2,
+              "hi": 2.5,
+              "n": 20
+            }
+          },
+          "fr-fr": {
+            "recall@1": {
+              "mean": 0.5789473684210527,
+              "lo": 0.3684210526315789,
+              "hi": 0.7894736842105263,
+              "n": 19
+            },
+            "recall@3": {
+              "mean": 0.6842105263157895,
+              "lo": 0.47368421052631576,
+              "hi": 0.8947368421052632,
+              "n": 19
+            },
+            "mrr@10": {
+              "mean": 0.6719924812030075,
+              "lo": 0.4886983082706767,
+              "hi": 0.8486842105263158,
+              "n": 19
+            },
+            "ndcg@10": {
+              "mean": 0.6989093934088555,
+              "lo": 0.5720273328010222,
+              "hi": 0.8095127278452872,
+              "n": 19
+            },
+            "gold_in_top10_rate": {
+              "mean": 0.8947368421052632,
+              "n": 19
+            },
+            "best_gold_rank": {
+              "mean": 2.235294117647059,
+              "lo": 1.2941176470588236,
+              "hi": 3.2941176470588234,
+              "n": 17
+            }
+          },
+          "fr-en": {
+            "recall@1": {
+              "mean": 0.6190476190476191,
+              "lo": 0.38095238095238093,
+              "hi": 0.8095238095238095,
+              "n": 21
+            },
+            "recall@3": {
+              "mean": 0.7142857142857143,
+              "lo": 0.5238095238095238,
+              "hi": 0.9047619047619048,
+              "n": 21
+            },
+            "mrr@10": {
+              "mean": 0.6821428571428572,
+              "lo": 0.48086309523809523,
+              "hi": 0.8630952380952381,
+              "n": 21
+            },
+            "ndcg@10": {
+              "mean": 0.6787302793955179,
+              "lo": 0.524567193112268,
+              "hi": 0.8140017721016505,
+              "n": 21
+            },
+            "gold_in_top10_rate": {
+              "mean": 0.8095238095238095,
+              "n": 21
+            },
+            "best_gold_rank": {
+              "mean": 1.7647058823529411,
+              "lo": 1.0588235294117647,
+              "hi": 2.764705882352941,
+              "n": 17
+            }
+          }
+        }
+      },
+      "per_query": [
+        {
+          "id": "q-hib-01",
+          "stratum": "fr-fr",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.7884024947763404,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-02",
+          "stratum": "fr-fr",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9871451602176229,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-03",
+          "stratum": "en-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.849485169745205,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-04",
+          "stratum": "en-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "ndcg@10": 0.4763066823389658,
+          "best_gold_rank": 6
+        },
+        {
+          "id": "q-hib-05",
+          "stratum": "fr-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-06",
+          "stratum": "fr-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.6045079052905902,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-hib-07",
+          "stratum": "fr-fr",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.91311732856428,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-hib-08",
+          "stratum": "en-en",
+          "topic": "hibernate-oracle",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9004610599285359,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-01",
+          "stratum": "fr-fr",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9514426589871553,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-02",
+          "stratum": "fr-fr",
+          "topic": "spring-datasource",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.14285714285714285,
+          "ndcg@10": 0.5884090756982528,
+          "best_gold_rank": 7
+        },
+        {
+          "id": "q-spring-03",
+          "stratum": "en-en",
+          "topic": "spring-datasource",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.52129602861432,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-spring-04",
+          "stratum": "en-en",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.91311732856428,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-05",
+          "stratum": "fr-en",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8344475896326595,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-06",
+          "stratum": "fr-en",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8025953174147523,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-07",
+          "stratum": "fr-en",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.878961873034099,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-spring-08",
+          "stratum": "fr-fr",
+          "topic": "spring-datasource",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8344475896326595,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-01",
+          "stratum": "fr-fr",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9243382314975351,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-02",
+          "stratum": "fr-fr",
+          "topic": "docker-wsl",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.0,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-docker-03",
+          "stratum": "en-en",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9514426589871553,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-04",
+          "stratum": "en-en",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-docker-05",
+          "stratum": "fr-en",
+          "topic": "docker-wsl",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.2,
+          "ndcg@10": 0.5987958785172199,
+          "best_gold_rank": 5
+        },
+        {
+          "id": "q-docker-06",
+          "stratum": "fr-en",
+          "topic": "docker-wsl",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.09810357436897517,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-docker-07",
+          "stratum": "fr-en",
+          "topic": "docker-wsl",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.7002755876478819,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-docker-08",
+          "stratum": "en-en",
+          "topic": "docker-wsl",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-01",
+          "stratum": "fr-fr",
+          "topic": "pgvector",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.125,
+          "ndcg@10": 0.5922140477557428,
+          "best_gold_rank": 8
+        },
+        {
+          "id": "q-pgvec-02",
+          "stratum": "fr-fr",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9327783893101107,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-03",
+          "stratum": "en-en",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.6280335914305488,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-04",
+          "stratum": "en-en",
+          "topic": "pgvector",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.52129602861432,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-pgvec-05",
+          "stratum": "fr-en",
+          "topic": "pgvector",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.18543279769614657,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-pgvec-06",
+          "stratum": "fr-en",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-pgvec-07",
+          "stratum": "fr-fr",
+          "topic": "pgvector",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.5792374606819809,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-pgvec-08",
+          "stratum": "en-en",
+          "topic": "pgvector",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9639404333166532,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-mcp-01",
+          "stratum": "fr-fr",
+          "topic": "mcp-config",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.25,
+          "ndcg@10": 0.5077936800769054,
+          "best_gold_rank": 4
+        },
+        {
+          "id": "q-mcp-02",
+          "stratum": "fr-fr",
+          "topic": "mcp-config",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.17376534287144002,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-mcp-03",
+          "stratum": "en-en",
+          "topic": "mcp-config",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.8145672023038535,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-mcp-04",
+          "stratum": "en-en",
+          "topic": "mcp-config",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "ndcg@10": 0.6815571904488514,
+          "best_gold_rank": 3
+        },
+        {
+          "id": "q-mcp-05",
+          "stratum": "fr-en",
+          "topic": "mcp-config",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-mcp-06",
+          "stratum": "fr-en",
+          "topic": "mcp-config",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8472668887613066,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-mcp-07",
+          "stratum": "fr-en",
+          "topic": "mcp-config",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-01",
+          "stratum": "fr-fr",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9180385079206221,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-02",
+          "stratum": "fr-fr",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-03",
+          "stratum": "en-en",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-04",
+          "stratum": "en-en",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-05",
+          "stratum": "fr-en",
+          "topic": "ts-build",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.0,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-ts-06",
+          "stratum": "fr-en",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9327783893101107,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-ts-07",
+          "stratum": "fr-en",
+          "topic": "ts-build",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9072836011519267,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-01",
+          "stratum": "fr-fr",
+          "topic": "git-bash",
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "mrr@10": 0.5,
+          "ndcg@10": 0.52129602861432,
+          "best_gold_rank": 2
+        },
+        {
+          "id": "q-git-02",
+          "stratum": "fr-fr",
+          "topic": "git-bash",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.25,
+          "ndcg@10": 0.5012658353418872,
+          "best_gold_rank": 4
+        },
+        {
+          "id": "q-git-03",
+          "stratum": "en-en",
+          "topic": "git-bash",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "ndcg@10": 0.46807606597836554,
+          "best_gold_rank": 6
+        },
+        {
+          "id": "q-git-04",
+          "stratum": "en-en",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-05",
+          "stratum": "fr-en",
+          "topic": "git-bash",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.125,
+          "ndcg@10": 0.37926131373818606,
+          "best_gold_rank": 8
+        },
+        {
+          "id": "q-git-06",
+          "stratum": "fr-en",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9180385079206221,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-git-07",
+          "stratum": "en-en",
+          "topic": "git-bash",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.9243382314975351,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-01",
+          "stratum": "fr-fr",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.91311732856428,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-02",
+          "stratum": "fr-fr",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-03",
+          "stratum": "en-en",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-04",
+          "stratum": "en-en",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 1.0,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-05",
+          "stratum": "fr-en",
+          "topic": "python-env",
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "mrr@10": 0.0,
+          "ndcg@10": 0.0,
+          "best_gold_rank": null
+        },
+        {
+          "id": "q-py-06",
+          "stratum": "fr-en",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.8262346571285599,
+          "best_gold_rank": 1
+        },
+        {
+          "id": "q-py-07",
+          "stratum": "fr-en",
+          "topic": "python-env",
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "mrr@10": 1.0,
+          "ndcg@10": 0.91311732856428,
+          "best_gold_rank": 1
+        }
+      ],
+      "status": "ok"
+    }
+  },
+  "tfidf_baseline": {
+    "overall": {
+      "recall@1": {
+        "mean": 0.65,
+        "lo": 0.5166666666666667,
+        "hi": 0.7666666666666667,
+        "n": 60
+      },
+      "recall@3": {
+        "mean": 0.7666666666666667,
+        "lo": 0.6666666666666666,
+        "hi": 0.8666666666666667,
+        "n": 60
+      },
+      "mrr@10": {
+        "mean": 0.722962962962963,
+        "lo": 0.6217939814814814,
+        "hi": 0.8209166666666665,
+        "n": 60
+      },
+      "ndcg@10": {
+        "mean": 0.7202742159674858,
+        "lo": 0.6468412535099374,
+        "hi": 0.7855810926519572,
+        "n": 60
+      }
+    },
+    "by_stratum": {
+      "en-en": {
+        "recall@1": {
+          "mean": 0.85,
+          "lo": 0.7,
+          "hi": 1.0,
+          "n": 20
+        },
+        "recall@3": {
+          "mean": 0.95,
+          "lo": 0.85,
+          "hi": 1.0,
+          "n": 20
+        },
+        "mrr@10": {
+          "mean": 0.9,
+          "lo": 0.775,
+          "hi": 1.0,
+          "n": 20
+        },
+        "ndcg@10": {
+          "mean": 0.8387130522823945,
+          "lo": 0.7658195313040632,
+          "hi": 0.9033513467767966,
+          "n": 20
+        }
+      },
+      "fr-fr": {
+        "recall@1": {
+          "mean": 0.8421052631578947,
+          "lo": 0.6842105263157895,
+          "hi": 1.0,
+          "n": 19
+        },
+        "recall@3": {
+          "mean": 0.8421052631578947,
+          "lo": 0.6842105263157895,
+          "hi": 1.0,
+          "n": 19
+        },
+        "mrr@10": {
+          "mean": 0.861111111111111,
+          "lo": 0.7090277777777777,
+          "hi": 1.0,
+          "n": 19
+        },
+        "ndcg@10": {
+          "mean": 0.8069073482105684,
+          "lo": 0.7283956256658024,
+          "hi": 0.8709530470742878,
+          "n": 19
+        }
+      },
+      "fr-en": {
+        "recall@1": {
+          "mean": 0.2857142857142857,
+          "lo": 0.09523809523809523,
+          "hi": 0.47619047619047616,
+          "n": 21
+        },
+        "recall@3": {
+          "mean": 0.5238095238095238,
+          "lo": 0.2857142857142857,
+          "hi": 0.7142857142857143,
+          "n": 21
+        },
+        "mrr@10": {
+          "mean": 0.4293650793650794,
+          "lo": 0.2593849206349207,
+          "hi": 0.6055753968253967,
+          "n": 21
+        },
+        "ndcg@10": {
+          "mean": 0.5290929664952595,
+          "lo": 0.3810910844623357,
+          "hi": 0.6603468274446828,
+          "n": 21
+        }
+      }
+    },
+    "per_query": [
+      {
+        "id": "q-hib-01",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.7911945728506091,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-hib-02",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8587262601390819,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-hib-03",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9690945337173088,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-hib-04",
+        "stratum": "en-en",
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.7038805086189264,
+        "best_gold_rank": 2
+      },
+      {
+        "id": "q-hib-05",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.17423229813313038,
+        "best_gold_rank": null
+      },
+      {
+        "id": "q-hib-06",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "best_gold_rank": null
+      },
+      {
+        "id": "q-hib-07",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9243382314975351,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-hib-08",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.819876640193745,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-spring-01",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9514426589871553,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-spring-02",
+        "stratum": "fr-fr",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.1111111111111111,
+        "ndcg@10": 0.5649494627807804,
+        "best_gold_rank": 9
+      },
+      {
+        "id": "q-spring-03",
+        "stratum": "en-en",
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.52129602861432,
+        "best_gold_rank": 2
+      },
+      {
+        "id": "q-spring-04",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-spring-05",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.8145672023038535,
+        "best_gold_rank": 2
+      },
+      {
+        "id": "q-spring-06",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.6410752589144438,
+        "best_gold_rank": 4
+      },
+      {
+        "id": "q-spring-07",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.6757530003655132,
+        "best_gold_rank": 5
+      },
+      {
+        "id": "q-spring-08",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8513655471804633,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-docker-01",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.944847956559586,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-docker-02",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-docker-03",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9514426589871553,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-docker-04",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9091417955461737,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-docker-05",
+        "stratum": "fr-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8340997608219654,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-docker-06",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3196311965446524,
+        "best_gold_rank": 5
+      },
+      {
+        "id": "q-docker-07",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.7002755876478819,
+        "best_gold_rank": 2
+      },
+      {
+        "id": "q-docker-08",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-pgvec-01",
+        "stratum": "fr-fr",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.24638098963703264,
+        "best_gold_rank": null
+      },
+      {
+        "id": "q-pgvec-02",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-pgvec-03",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8513655471804633,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-pgvec-04",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-pgvec-05",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.18543279769614657,
+        "best_gold_rank": null
+      },
+      {
+        "id": "q-pgvec-06",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "mrr@10": 0.3333333333333333,
+        "ndcg@10": 0.6885288809404666,
+        "best_gold_rank": 3
+      },
+      {
+        "id": "q-pgvec-07",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.7962044920938869,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-pgvec-08",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.944847956559586,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-mcp-01",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9072836011519267,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-mcp-02",
+        "stratum": "fr-fr",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.631251450669265,
+        "best_gold_rank": 4
+      },
+      {
+        "id": "q-mcp-03",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8884990574692628,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-mcp-04",
+        "stratum": "en-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.24207625393180188,
+        "best_gold_rank": null
+      },
+      {
+        "id": "q-mcp-05",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "best_gold_rank": null
+      },
+      {
+        "id": "q-mcp-06",
+        "stratum": "fr-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.819876640193745,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-mcp-07",
+        "stratum": "fr-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-ts-01",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-ts-02",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-ts-03",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-ts-04",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-ts-05",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.10654373218155079,
+        "best_gold_rank": null
+      },
+      {
+        "id": "q-ts-06",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.52129602861432,
+        "best_gold_rank": 2
+      },
+      {
+        "id": "q-ts-07",
+        "stratum": "fr-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9608857006116033,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-git-01",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9058464496821221,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-git-02",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-git-03",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9639404333166532,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-git-04",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9327783893101107,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-git-05",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.41773477091362754,
+        "best_gold_rank": 5
+      },
+      {
+        "id": "q-git-06",
+        "stratum": "fr-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-git-07",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-py-01",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-py-02",
+        "stratum": "fr-fr",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-py-03",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-py-04",
+        "stratum": "en-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.944847956559586,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-py-05",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.18543279769614657,
+        "best_gold_rank": null
+      },
+      {
+        "id": "q-py-06",
+        "stratum": "fr-en",
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8262346571285599,
+        "best_gold_rank": 1
+      },
+      {
+        "id": "q-py-07",
+        "stratum": "fr-en",
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "mrr@10": 0.3333333333333333,
+        "ndcg@10": 0.41311732856427996,
+        "best_gold_rank": 3
+      }
+    ],
+    "difficulty_audit": {
+      "queries_with_hard_negatives": 59,
+      "hard_negative_ranked_above_gold": 14,
+      "rate": 0.23728813559322035
+    }
+  }
+}
