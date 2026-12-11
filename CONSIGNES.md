@@ -33,8 +33,13 @@ dépôt, les règles à ne pas contourner et la prochaine étape. En cas de dout
   tests passent et `db/r6_smoke.sh` vérifie T6 sur la vraie chaîne. La
   prochaine étape est **R7 — Recette et intégration Claude Code**.
 - **R7 est en cours** : voir `specs/recette.md`. Serveur déclaré dans Claude
-  Code (scope utilisateur), 88 sessions réelles importées, 166 tests. Restent
+  Code (scope utilisateur), 88 sessions réelles importées, 176 tests. Restent
   T4 sur souvenirs réels ; T6 est vérifié depuis Claude Code.
+  Test de bout en bout sur le projet Documentation (`recette.md` §4) : une
+  fuite (secrets après échappement JSON) et la provenance MCP corrigées ;
+  le serveur prend `CLAUDE_CODE_SESSION_ID` comme `source_session_id`.
+  Constats ouverts : pas de seuil de pertinence, ADR-4 contournable par
+  Bash (`uv run uam validate`), qualité des souvenirs proposés.
   WSL2 a été réinstallé ; l'import WSL2 est vérifié sur une session
   synthétique.
 - Le dossier `UAM V1 — Dossier de conception technique.md` est la source de

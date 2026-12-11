@@ -261,6 +261,10 @@ l'index par rapport au scan exact, pas la qualité sémantique.
   Le détecteur d'entropie ignore les jetons faits de mots (chemins,
   identifiants) et juge à part les UUID ; mesuré en recette (`recette.md`
   §3.3).
+  Les détecteurs lisent une vue où les échappements JSON (`
+`, `\n`,
+  `\"`) deviennent des séparateurs de même longueur, puis masquent le
+  texte d'origine (`recette.md` §4.1).
 - PostgreSQL et MCP liés à `localhost` ; aucune connexion sortante.
 - Secrets de configuration (mot de passe de base) en variables
   d'environnement, jamais dans le dépôt.

@@ -128,7 +128,68 @@ database unavailable ». `search_memory` (lecture seule) se reconnecte et
 réessaie désormais une fois ; `save_memory` ne réessaie jamais, une écriture
 coupée pendant son commit ne pouvant pas être rejouée sans risque.
 
-## 4. Reste à faire pour clôturer la V1
+## 4. Test de bout en bout sur Documentation
+
+Le 2026-12-11, uam a été exercé par de vraies sessions Claude Code lancées
+dans `C:\Users\chris\IdeaProjects\Documentation` (Quarkus, 3 modules), sans
+démarrer `C:\tools\dev` : ses 3 Oracle 12c, MySQL et Keycloak dépassent la VM
+Docker (4 Go, 2 CPU) et l'espace libre de C:. Les souvenirs de test étaient
+marqués `source_reference = "uam-e2e"` et ont été supprimés ensuite.
+
+| Couture | Scénario | Résultat |
+| --- | --- | --- |
+| Travail réel | Session Sonnet : consulte la mémoire, explore, `mvn -o -q compile`, enregistre 5 souvenirs du projet | ✅ 5 `HYPOTHESIS` créées ; défaut de provenance (§4.2) |
+| Enregistrement | Doublon, secret isolé, 4 secrets, `status`, type inconnu | ✅ fusion, masquage, refus sans écho, deux refus de schéma |
+| Recherche | Défaut, hypothèses, type simple et liste, `limit`, autre projet, requête anglaise sur souvenir français | ✅ ; constat : aucun seuil de pertinence (§4.3) |
+| Étape humaine | `pending`, `validate`, `reject`, transition invalide, `obsolete` | ✅ le validé sort par défaut (0,93), le rejeté et l'obsolète jamais |
+| Import | Sessions du test réimportées, relance | ✅ idempotent, 0 souvenir créé ; fuite trouvée puis corrigée (§4.1) |
+| Résilience | Base arrêtée pendant une recherche Claude Code | ✅ erreur claire (hôte, port, base), serveur intact |
+| Concurrence | Deux sessions enregistrent le même souvenir en parallèle | ✅ une seule ligne (verrou `pg_advisory_xact_lock`) |
+
+### 4.1 Fuite : secrets après un échappement JSON (corrigé)
+
+Les entrées d'outils sont importées en JSON sérialisé : un retour à la ligne y
+devient `\n`, et le `n` se colle au mot suivant. `\npassword=…` et `\nAKIA…`
+échappaient donc aux détecteurs ; un JSON imbriqué (prompt cité dans une
+commande) double les barres (`\\n`). Le filtre détecte désormais sur une vue
+du texte où toute suite de `\` avant `n`, `r`, `t` ou `"` devient un
+séparateur de même longueur, puis masque le texte d'origine aux mêmes
+positions. Après réimport complet et `VACUUM FULL` : 0 faux secret et 0 clé
+connue (`sk-`, `ghp_`, `AKIA`, JWT, PEM, URL à identifiants) en clair.
+
+### 4.2 Provenance absente des souvenirs MCP (corrigé)
+
+Les souvenirs enregistrés par Claude Code n'avaient pas de
+`source_session_id` (principe 3). Claude Code transmet `CLAUDE_CODE_SESSION_ID`
+(et `CLAUDE_PROJECT_DIR`) aux serveurs MCP qu'il lance, et
+`uv run --directory` conserve l'environnement : le serveur l'utilise
+désormais, en priorité sur un identifiant fourni par l'agent. Vérifié de bout
+en bout : souvenir → session → JSONL du projet Documentation. Les 6 souvenirs
+existants ont été complétés à partir des JSONL.
+
+### 4.3 Constats ouverts
+
+1. **Pas de seuil de pertinence.** La recherche renvoie toujours ses meilleurs
+   résultats, même hors sujet : « configuration Oracle » renvoie la leçon WSL
+   (0,80) quand les bons résultats sont vers 0,87. Les scores e5 sont tassés ;
+   un seuil fixe serait fragile. Piste : seuil relatif au meilleur résultat, à
+   mesurer sur des souvenirs réels avec T4.
+2. **ADR-4 contournable par Bash.** Aucun outil MCP ne valide, mais un agent
+   autorisé à lancer des commandes peut exécuter `uv run uam validate`, et
+   l'audit enregistre alors le compte système comme s'il s'agissait d'un
+   humain. **Atténué** : `~/.claude/settings.json` refuse (`permissions.deny`,
+   outils Bash et PowerShell) `uam`, `uv run uam` et
+   `uv run --directory <dépôt> uam` suivis de `validate`, `reject` ou
+   `obsolete` ; vérifié en session `claude -p` même avec `--allowedTools Bash`.
+   Ces règles portent sur des préfixes de commande : une autre forme
+   (`python -m`, options dans un autre ordre) passerait encore. La vraie
+   garantie reste hors de portée de l'agent (rôle PostgreSQL distinct pour
+   la validation, piste V2).
+3. **Qualité des souvenirs proposés.** Un des 5 souvenirs réels (`dd7f7c99`,
+   « la compilation a réussi le 2026-12-11 ») est un résultat ponctuel, pas une
+   connaissance durable : c'est à l'humain de le rejeter au tri.
+
+## 5. Reste à faire pour clôturer la V1
 
 1. **T4 sur des cas réels et risque `fr-en`** : à mesurer quand la base
    contiendra une vingtaine de souvenirs réels validés, avec des requêtes
@@ -138,11 +199,11 @@ coupée pendant son commit ne pouvant pas être rejouée sans risque.
 2. **T12 réseau coupé** (optionnel) : rejouer `db/r6_smoke.sh` carte réseau
    désactivée.
 
-## 5. Rejouer la recette
+## 6. Rejouer la recette
 
 ```bash
 uv sync --extra embeddings
-uv run pytest                      # 166 tests
+uv run pytest                      # 176 tests
 bash db/r1_smoke.sh                # schéma, pgvector, persistance (base temporaire)
 bash db/r3_smoke.sh                # import
 bash db/r4_smoke.sh                # recherche et sauvegarde, modèle réel

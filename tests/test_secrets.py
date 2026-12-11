@@ -336,3 +336,50 @@ def test_empty_text() -> None:
 def test_non_string_input_is_rejected() -> None:
     with pytest.raises(TypeError):
         filter_secrets(None)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        # Tool inputs are serialized as JSON: newlines become a literal \n.
+        (r'{"content":"Fuite:\npassword=Hunter2!\nfin"}', "Hunter2!"),
+        (r'{"content":"cle\nAKIAIOSFODNN7EXAMPLE\nfin"}', "AKIAIOSFODNN7EXAMPLE"),
+        (r'{"content":"DB_HOST=x\nAPI_TOKEN=abc123def\n"}', "abc123def"),
+        (r'{"command":"export X=1\tpassword=Fake-Pass-2024"}', "Fake-Pass-2024"),
+        (r'{"content":"a\r\nsk-proj-AbCdEf0123456789GhIjKlMn"}', "sk-proj-AbCdEf0123456789GhIjKlMn"),
+    ],
+)
+def test_secrets_after_json_escapes_are_redacted(text: str, value: str) -> None:
+    result = filter_secrets(text)
+
+    assert result.redacted
+    assert value not in result.require_text()
+
+
+def test_json_escapes_are_kept_around_redactions() -> None:
+    text = r'{"content":"debut\npassword=Hunter2!\nfin"}'
+
+    result = filter_secrets(text)
+
+    assert result.require_text() == (
+        r'{"content":"debut\npassword=[REDACTED:password]\nfin"}'
+    )
+
+
+def test_text_with_escaped_backslashes_is_unchanged() -> None:
+    text = r'{"file_path":"C:\Users\chris\new\notes.txt","n":"\n"}'
+
+    result = filter_secrets(text)
+
+    assert not result.redacted
+    assert result.require_text() == text
+
+
+def test_secrets_after_double_json_escapes_are_redacted() -> None:
+    # JSON nested in JSON (a prompt quoted in a tool input) doubles escapes.
+    text = r'{"command":"claude -p \"D) content \npassword=Hunter2!\nAKIAIOSFODNN7EXAMPLE\""}'
+
+    result = filter_secrets(text)
+
+    assert "Hunter2!" not in result.require_text()
+    assert "AKIAIOSFODNN7EXAMPLE" not in result.require_text()

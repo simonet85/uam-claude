@@ -353,7 +353,12 @@ class MemoryBackend:
             self._reset()
 
 
-def _call_tool(backend: MemoryBackend, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+def _call_tool(
+    backend: MemoryBackend,
+    name: str,
+    arguments: dict[str, Any],
+    session_id: str | None = None,
+) -> dict[str, Any]:
     if name == "search_memory":
         include = bool(arguments.get("include_hypotheses", False))
         hits = backend.run(
@@ -371,7 +376,9 @@ def _call_tool(backend: MemoryBackend, name: str, arguments: dict[str, Any]) -> 
         lambda service: service.save_memory(
             arguments["content"],
             arguments["memory_type"],
-            source_session_id=arguments.get("source_session_id"),
+            # The client's session id beats the agent's claim, which it
+            # cannot verify and may invent (principle 3: keep the source).
+            source_session_id=session_id or arguments.get("source_session_id"),
             source_reference=arguments.get("source_reference"),
             confidence=arguments.get("confidence"),
         )
@@ -379,7 +386,15 @@ def _call_tool(backend: MemoryBackend, name: str, arguments: dict[str, Any]) -> 
     return save_payload(outcome)
 
 
-def build_server(backend: MemoryBackend) -> Server[Any]:
+def build_server(
+    backend: MemoryBackend, *, session_id: str | None = None
+) -> Server[Any]:
+    """Build the MCP server.
+
+    ``session_id`` is the Claude Code session that launched this server
+    (``CLAUDE_CODE_SESSION_ID``); it becomes the provenance of every memory
+    saved through it, so the memory links back to the imported JSONL.
+    """
     async def list_tools(_ctx: Any, _params: Any) -> types.ListToolsResult:
         return types.ListToolsResult(tools=list(TOOLS))
 
@@ -388,7 +403,7 @@ def build_server(backend: MemoryBackend) -> Server[Any]:
         try:
             arguments = check_arguments(name, params.arguments)
             payload = await anyio.to_thread.run_sync(
-                _call_tool, backend, name, arguments
+                _call_tool, backend, name, arguments, session_id
             )
         except (ToolArgumentError, MemoryValidationError) as exc:
             return _error(f"{name}: invalid arguments: {exc}")
@@ -462,9 +477,11 @@ def _warm_up_embedder() -> None:
 
 
 async def serve_stdio(
-    backend: MemoryBackend, warm_up: Callable[[], None] | None = None
+    backend: MemoryBackend,
+    warm_up: Callable[[], None] | None = None,
+    session_id: str | None = None,
 ) -> None:
-    server = build_server(backend)
+    server = build_server(backend, session_id=session_id)
     sys.stdout.flush()
     try:
         async with stdio_server() as (read_stream, write_stream):
@@ -500,7 +517,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     load_project_env()
     logger.info("uam MCP server starting on stdio")
     warm_up = None if os.environ.get("UAM_MCP_WARMUP") == "0" else _warm_up_embedder
-    anyio.run(serve_stdio, MemoryBackend(_postgres_factory), warm_up)
+    session_id = (os.environ.get("CLAUDE_CODE_SESSION_ID") or "").strip() or None
+    if session_id is None:
+        logger.info("no CLAUDE_CODE_SESSION_ID: memories keep the agent's source_session_id")
+    anyio.run(serve_stdio, MemoryBackend(_postgres_factory), warm_up, session_id)
     return 0
 
 

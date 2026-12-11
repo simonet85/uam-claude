@@ -345,6 +345,32 @@ def _find_high_entropy(text: str) -> list[_Match]:
     return matches
 
 
+_JSON_ESCAPE_RE = re.compile(r'\\+([nrt"])')
+_JSON_ESCAPE_SEPARATOR = {"n": "\n", "r": "\r", "t": "\t", '"': '"'}
+
+
+def _json_escape_separator(match: re.Match[str]) -> str:
+    escape = match.group(0)
+    return " " * (len(escape) - 1) + _JSON_ESCAPE_SEPARATOR[match.group(1)]
+
+
+def _detection_view(text: str) -> str:
+    """Return ``text`` with JSON escapes turned into real separators.
+
+    Tool inputs reach the filter as serialized JSON, where a newline is the
+    two characters ``\\n``: the ``n`` then glues to the next word and defeats
+    the detectors' word boundaries (``\\npassword=…`` was missed). JSON
+    nested in JSON doubles the backslashes (``\\\\n``), so any run of
+    backslashes before ``n``, ``r``, ``t`` or ``"`` counts as a separator;
+    a Windows path such as ``C:\\\\new`` is merely split, which can only add
+    detections. Each escape keeps its length, so match positions found in the
+    view apply unchanged to the original text.
+    """
+    if "\\" not in text:
+        return text
+    return _JSON_ESCAPE_RE.sub(_json_escape_separator, text)
+
+
 def _select_matches(matches: list[_Match]) -> list[_Match]:
     ordered = sorted(
         matches,
@@ -418,12 +444,13 @@ class SecretFilter:
                 else []
             )
         else:
+            view = _detection_view(text)
             matches = []
-            matches.extend(_find_private_keys(text))
-            matches.extend(_find_connection_strings(text))
-            matches.extend(_find_api_keys(text))
-            matches.extend(_find_assigned_secrets(text))
-            matches.extend(_find_high_entropy(text))
+            matches.extend(_find_private_keys(view))
+            matches.extend(_find_connection_strings(view))
+            matches.extend(_find_api_keys(view))
+            matches.extend(_find_assigned_secrets(view))
+            matches.extend(_find_high_entropy(view))
 
         selected = _select_matches(matches)
         redactions = tuple(

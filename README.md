@@ -147,6 +147,26 @@ Chaque décision enregistre qui l'a prise (`--by`, sinon `UAM_VALIDATED_BY`,
 sinon le compte système), la méthode et la date. `--json` donne une sortie
 pour les scripts.
 
+Un agent qui a le droit de lancer des commandes pourrait taper ces commandes
+lui-même. Pour l'en empêcher, ajoutez à `~/.claude/settings.json` :
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Bash(uv run uam validate:*)", "Bash(uv run uam reject:*)",
+      "Bash(uv run uam obsolete:*)", "Bash(uam validate:*)",
+      "Bash(uam reject:*)", "Bash(uam obsolete:*)"
+    ]
+  }
+}
+```
+
+Ajoutez les mêmes règles avec `PowerShell(...)` sous Windows et avec
+`uv run --directory <dépôt> uam …` si vous lancez uam ainsi. Ce sont des
+filtres par préfixe : ils arrêtent l'usage courant, pas un agent déterminé
+(`specs/recette.md` §4.3).
+
 ## Configuration
 
 Variables lues dans `.env` (à la racine du dépôt) ou dans l'environnement :

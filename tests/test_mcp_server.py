@@ -482,3 +482,32 @@ def test_stdio_stdout_is_pure_json_rpc() -> None:
     assert "stray print from embed_query" not in stdout
     assert "stray print from embed_query" in stderr
     assert "fake UAM server ready" in stderr
+
+
+def test_client_session_id_is_the_provenance_of_saved_memories() -> None:
+    # Claude Code passes CLAUDE_CODE_SESSION_ID to the servers it launches;
+    # the agent itself does not know it and may invent one.
+    harness = Harness()
+    harness.server = build_server(harness.backend, session_id="claude-session-1")
+
+    saved = harness.call(
+        "save_memory",
+        {
+            "content": HIBERNATE,
+            "memory_type": "TECHNICAL_CONTEXT",
+            "source_session_id": "invented-by-agent",
+        },
+    )
+
+    assert saved.structured_content["source_session_id"] == "claude-session-1"
+
+
+def test_agent_session_id_is_kept_without_client_session() -> None:
+    harness = Harness()
+
+    saved = harness.call(
+        "save_memory",
+        {"content": HIBERNATE, "memory_type": "FACT", "source_session_id": "s-42"},
+    )
+
+    assert saved.structured_content["source_session_id"] == "s-42"
