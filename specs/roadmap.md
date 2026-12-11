@@ -130,7 +130,16 @@ les hypothèses ne sortent que sur demande et sont étiquetées, un souvenir
 secrets est refusé sans fuite. Le risque `fr-en` de l'ADR-2 reste à contrôler
 en recette (R7).
 
-## Phase R5 — Validation humaine
+## Phase R5 — Validation humaine (clôturée)
+
+**Livré** : `src/uam/validation.py` (`ValidationService`), `src/uam/cli.py`
+(commande `uam` : `pending`, `validate`, `reject`, `obsolete`),
+`tests/test_validation.py` et `tests/test_cli.py` (30 tests, 112 au total),
+`db/r5_smoke.sh`. Les transitions sont strictes : `HYPOTHESIS` → `VERIFIED`,
+`HYPOTHESIS` → `OBSOLETE` (rejet) et `VERIFIED` → `OBSOLETE`. Chaque transition
+renseigne `validated_by`, `verification_method` et `validated_at` ; ces champs
+décrivent la dernière décision humaine. Aucune commande de validation n'est
+exposée par un serveur MCP.
 
 1. `uam pending` : liste des hypothèses avec source et confiance.
 2. `uam validate <id> [--method ...]` : `HYPOTHESIS` → `VERIFIED`, renseigne
@@ -138,8 +147,11 @@ en recette (R7).
 3. `uam reject <id>` et `uam obsolete <id>` : transitions documentées.
 4. Aucune de ces actions n'est exposée via MCP ni accessible à l'agent.
 
-**Sortie** : chaque transition est auditée et testée ; Claude Code ne peut pas
-s'auto-valider (ADR-4).
+**Sortie atteinte** : chaque transition est auditée et testée ; une transition
+depuis un statut inattendu, un identifiant inconnu ou invalide est refusé avec
+un code de sortie non nul. L'identité du validateur vient de `--by`, de
+`UAM_VALIDATED_BY` ou du compte OS. Claude Code ne peut pas s'auto-valider
+(ADR-4) ; T6 reste à vérifier en R6 via le serveur MCP.
 
 ## Phase R6 — Serveur MCP
 

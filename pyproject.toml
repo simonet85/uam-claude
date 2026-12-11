@@ -15,6 +15,7 @@ embeddings = [
 ]
 
 [project.scripts]
+uam = "uam.cli:main"
 uam-import = "uam.importer:main"
 
 [build-system]

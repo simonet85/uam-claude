@@ -21,6 +21,22 @@ class MemoryStoreError(RuntimeError):
     pass
 
 
+class MemoryNotFoundError(MemoryStoreError):
+    def __init__(self, memory_id: str) -> None:
+        super().__init__(f"memory {memory_id} not found")
+        self.memory_id = memory_id
+
+
+class MemoryTransitionError(MemoryStoreError):
+    def __init__(self, memory_id: str, current_status: str, expected: str) -> None:
+        super().__init__(
+            f"memory {memory_id} is {current_status}, expected {expected}"
+        )
+        self.memory_id = memory_id
+        self.current_status = current_status
+        self.expected = expected
+
+
 @dataclass(frozen=True, slots=True)
 class MemoryRecord:
     id: str
@@ -32,6 +48,9 @@ class MemoryRecord:
     source_reference: str | None
     created_at: datetime
     updated_at: datetime
+    validated_by: str | None = None
+    verification_method: str | None = None
+    validated_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +94,18 @@ class MemoryStore(Protocol):
         merge_max_distance: float,
     ) -> SaveOutcome: ...
 
+    def list_pending(self) -> list[MemoryRecord]: ...
+
+    def transition(
+        self,
+        memory_id: str,
+        *,
+        expected_status: str,
+        new_status: str,
+        validated_by: str,
+        verification_method: str,
+    ) -> MemoryRecord: ...
+
 
 def _vector_literal(embedding: Sequence[float]) -> str:
     values = list(embedding)
@@ -109,12 +140,16 @@ def _record(row: Sequence[object]) -> MemoryRecord:
         source_reference=row[6] if isinstance(row[6], str) else None,
         created_at=row[7],  # type: ignore[arg-type]
         updated_at=row[8],  # type: ignore[arg-type]
+        validated_by=row[9] if isinstance(row[9], str) else None,
+        verification_method=row[10] if isinstance(row[10], str) else None,
+        validated_at=row[11],  # type: ignore[arg-type]
     )
 
 
 _RECORD_COLUMNS = (
     "m.id, m.content, m.memory_type, m.status, m.confidence, "
-    "m.source_session_id, m.source_reference, m.created_at, m.updated_at"
+    "m.source_session_id, m.source_reference, m.created_at, m.updated_at, "
+    "m.validated_by, m.verification_method, m.validated_at"
 )
 
 
@@ -215,7 +250,7 @@ class PostgresMemoryStore:
         except self._psycopg.Error as exc:
             raise MemoryStoreError(f"cannot search memories: {exc}") from exc
         return [
-            MemoryHit(record=_record(row), score=1.0 - float(row[9]))
+            MemoryHit(record=_record(row), score=1.0 - float(row[12]))
             for row in rows
         ]
 
@@ -245,7 +280,7 @@ class PostgresMemoryStore:
                     "ORDER BY e.embedding <=> %s::vector LIMIT 1",
                     (vector, memory.memory_type, model, vector),
                 ).fetchone()
-                if candidate is not None and float(candidate[9]) <= merge_max_distance:
+                if candidate is not None and float(candidate[12]) <= merge_max_distance:
                     return SaveOutcome(record=_record(candidate), created=False)
 
                 inserted = self._conn.execute(
@@ -283,6 +318,57 @@ class PostgresMemoryStore:
         except self._psycopg.Error as exc:
             raise MemoryStoreError(f"cannot save memory: {exc}") from exc
 
+    def list_pending(self) -> list[MemoryRecord]:
+        try:
+            rows = self._conn.execute(
+                f"SELECT {_RECORD_COLUMNS} FROM memories m "
+                "WHERE m.status = 'HYPOTHESIS' "
+                "ORDER BY m.created_at, m.id"
+            ).fetchall()
+        except self._psycopg.Error as exc:
+            raise MemoryStoreError(f"cannot list pending memories: {exc}") from exc
+        return [_record(row) for row in rows]
+
+    def transition(
+        self,
+        memory_id: str,
+        *,
+        expected_status: str,
+        new_status: str,
+        validated_by: str,
+        verification_method: str,
+    ) -> MemoryRecord:
+        if new_status not in ("VERIFIED", "OBSOLETE"):
+            raise ValueError(f"unsupported transition target {new_status!r}")
+        try:
+            with self._conn.transaction():
+                row = self._conn.execute(
+                    f"SELECT {_RECORD_COLUMNS} FROM memories m "
+                    "WHERE m.id = %s FOR UPDATE",
+                    (memory_id,),
+                ).fetchone()
+                if row is None:
+                    raise MemoryNotFoundError(memory_id)
+                current = _record(row)
+                if current.status != expected_status:
+                    raise MemoryTransitionError(
+                        memory_id, current.status, expected_status
+                    )
+                self._conn.execute(
+                    "UPDATE memories SET status = %s, validated_by = %s, "
+                    "verification_method = %s, validated_at = now() "
+                    "WHERE id = %s",
+                    (new_status, validated_by, verification_method, memory_id),
+                )
+                updated = self._conn.execute(
+                    f"SELECT {_RECORD_COLUMNS} FROM memories m WHERE m.id = %s",
+                    (memory_id,),
+                ).fetchone()
+                assert updated is not None
+                return _record(updated)
+        except self._psycopg.Error as exc:
+            raise MemoryStoreError(f"cannot transition memory: {exc}") from exc
+
     def close(self) -> None:
         self._conn.close()
 
@@ -295,9 +381,11 @@ class PostgresMemoryStore:
 
 __all__ = [
     "MemoryHit",
+    "MemoryNotFoundError",
     "MemoryRecord",
     "MemoryStore",
     "MemoryStoreError",
+    "MemoryTransitionError",
     "NewMemory",
     "PostgresMemoryStore",
     "SaveOutcome",

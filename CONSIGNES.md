@@ -23,8 +23,12 @@ dépôt, les règles à ne pas contourner et la prochaine étape. En cas de dout
 - **R4 est clôturée** : `src/uam/embeddings.py` (e5-small local 384d, imports
   paresseux), `src/uam/memory_store.py` (recherche HNSW filtrée, sauvegarde
   transactionnelle, fusion) et `src/uam/memory.py` (`search_memory`,
-  `save_memory`). Les 82 tests passent et `db/r4_smoke.sh` vérifie le modèle
-  réel hors ligne. La prochaine étape est **R5 — Validation humaine**.
+  `save_memory`). `db/r4_smoke.sh` vérifie le modèle réel hors ligne.
+- **R5 est clôturée** : `src/uam/validation.py` et `src/uam/cli.py` exposent
+  `uam pending`, `uam validate`, `uam reject`, `uam obsolete` avec transitions
+  strictes et audit (`validated_by`, `verification_method`, `validated_at`).
+  Les 112 tests passent et `db/r5_smoke.sh` vérifie les transitions réelles.
+  La prochaine étape est **R6 — Serveur MCP**.
 - **Aucun serveur MCP n'existe encore.**
 - Le dossier `UAM V1 — Dossier de conception technique.md` est la source de
   conception. Il est volontairement **non modifié** ; les corrections à y
@@ -156,7 +160,7 @@ Le dataset (`benchmarks/dataset/*.jsonl`) est **gelé** : il sert de clé de
 cache et de référence aux hashs du rapport. Ne pas l'éditer ; créer un
 nouveau dataset versionné si un autre cas de test est nécessaire.
 
-## 7. R4 livrée, prochaine étape : R5 — Validation humaine
+## 7. R5 livrée, prochaine étape : R6 — Serveur MCP
 
 R1 à R3 restent les fondations vérifiées :
 
@@ -182,18 +186,38 @@ R4 est livrée :
   `include_hypotheses` explicite et étiqueté, `OBSOLETE` jamais renvoyé,
   `limit` 5/20) et `save_memory` (`HYPOTHESIS` uniquement, filtrage avant
   embedding, refus d'un statut `VERIFIED`).
-- `tests/test_memory.py` : 21 tests ajoutés, 82 au total.
+- `src/uam/memory_store.py` expose aussi `list_pending` et `transition` ;
+  `MemoryRecord` porte les champs d'audit `validated_by`,
+  `verification_method`, `validated_at`.
 - `db/r4_smoke.sh` : base temporaire, vrai modèle e5-small hors ligne,
   T4 dans les 3 premiers résultats, hypothèses étiquetées, `OBSOLETE` exclu,
   fusion, refus de quatre secrets, embeddings alignés sur les souvenirs.
+
+R5 est livrée :
+
+- `src/uam/validation.py` : transitions strictes `HYPOTHESIS` → `VERIFIED`,
+  `HYPOTHESIS` → `OBSOLETE` (rejet) et `VERIFIED` → `OBSOLETE`. Chaque
+  transition renseigne `validated_by`, `verification_method`, `validated_at` ;
+  ces champs décrivent la dernière décision humaine et sont écrasés lorsqu'un
+  souvenir vérifié devient obsolète.
+- `src/uam/cli.py` : commande `uam` avec `pending`, `validate <id>
+  [--method ...]`, `reject <id>`, `obsolete <id>` ; sortie texte ou `--json` ;
+  identité par `--by`, `UAM_VALIDATED_BY` ou compte OS ; codes de sortie 1
+  (transition invalide, identifiant inconnu) et 2 (configuration/connexion).
+- `tests/test_validation.py`, `tests/test_cli.py` : 30 tests ajoutés, 112 au
+  total.
+- `db/r5_smoke.sh` : base temporaire, `pending`, validation, rejet,
+  obsolescence, refus des transitions invalides et audit SQL.
 
 Vérifier avant de continuer :
 
 ```bash
 uv sync
 uv run pytest
+uv run uam pending                 # lecture seule
 bash db/r3_smoke.sh                # Docker doit être démarré
 bash db/r4_smoke.sh                # benchmarks/.venv et cache HF requis
+bash db/r5_smoke.sh                # CLI de validation sur base temporaire
 ```
 
 Comportements à respecter pour R4 :
@@ -208,21 +232,32 @@ Comportements à respecter pour R4 :
 - le nom du modèle est stocké avec chaque vecteur ; aucun mélange de modèles
   ou de dimensions.
 
+Comportements à respecter pour R5 :
+
+- `validate` n'accepte que `HYPOTHESIS` ; `reject` n'accepte que `HYPOTHESIS` ;
+  `obsolete` n'accepte que `VERIFIED` ; tout autre état est refusé ;
+- les transitions sont atomiques (`SELECT ... FOR UPDATE` puis `UPDATE`) et
+  datées par PostgreSQL ; un statut `VERIFIED` a toujours les trois champs
+  d'audit ;
+- `validate` exige une méthode non vide (`--method`, défaut
+  `manual-review`) ; `reject` enregistre `rejected`, `obsolete` enregistre
+  `obsolete` ;
+- aucune de ces commandes n'est exposée par MCP ni appelable par l'agent.
+
 Le risque `fr-en` de l'ADR-2 (e5-small R@1 0,476) reste à contrôler sur des
 sessions réelles en R7. Le smoke R4 vérifie T4 au niveau API sur des données
 synthétiques, avec le français et l'anglais mêlés mais sans conclure sur ce
 risque. L'import effectif de sessions WSL2 reste aussi à valider en R7.
 
-R5 — validation humaine :
+R6 — serveur MCP :
 
-1. `uam pending` : liste des hypothèses avec source et confiance.
-2. `uam validate <id> [--method ...]` : `HYPOTHESIS` → `VERIFIED`, renseigne
-   `validated_by`, `verification_method`, `validated_at`.
-3. `uam reject <id>` et `uam obsolete <id>` : transitions documentées.
-4. Aucune de ces actions n'est exposée via MCP ni accessible à l'agent.
+1. Serveur stdio avec le SDK MCP Python, logs sur `stderr` uniquement.
+2. Deux outils seulement : `search_memory`, `save_memory` ; schémas stricts.
+3. Test d'intégration : `initialize`, `tools/list`, puis appels d'outils.
 
-Ensuite, respecter l'ordre de la roadmap : **R5 validation humaine → R6 MCP →
-R7 recette**. Le serveur MCP reste en dernier.
+Ensuite, respecter l'ordre de la roadmap : **R6 MCP → R7 recette**. Le serveur
+MCP reste en dernier ; aucune commande `validate/reject/obsolete` ne doit y
+être ajoutée.
 
 ## 8. Règles non négociables (rappel)
 
@@ -286,6 +321,20 @@ R7 recette**. Le serveur MCP reste en dernier.
 - **Nom du modèle dans les vecteurs** : chaque ligne de `memory_embeddings`
   porte le modèle. Changer de modèle exige une migration explicite ; ne jamais
   mélanger deux modèles ou deux dimensions dans la même colonne.
+- **Identité de validation** : `uam validate/reject/obsolete` exigent un
+  humain. L'identité vient de `--by`, puis `UAM_VALIDATED_BY`, puis du compte
+  OS. Sans identité, la commande échoue (code 1) au lieu d'écrire un acteur
+  fictif.
+- **Transitions strictes** : `validate` et `reject` n'acceptent qu'un
+  `HYPOTHESIS` ; `obsolete` n'accepte qu'un `VERIFIED`. Un souvenir rejeté ou
+  obsolète n'est jamais réactivé : proposer à nouveau le contenu crée une
+  nouvelle hypothèse.
+- **Audit de la dernière décision** : `validated_by`, `verification_method` et
+  `validated_at` décrivent la transition la plus récente. Passer un `VERIFIED`
+  en `OBSOLETE` écrase donc les champs de validation d'origine ; le schéma à
+  quatre tables ne conserve pas l'historique complet des transitions.
+- **`uam pending`** : lecture seule, triée par création ; l'option `--json`
+  sert aux scripts. Aucune commande de validation n'est exposée par MCP.
 - **`UAM_DATABASE_URL`** : si cette variable est dans `.env`, elle prend le
   pas sur `POSTGRES_DB`. Le smoke la vide explicitement pour utiliser une base
   temporaire ; ne pas la définir par accident vers une base de production.
@@ -320,6 +369,8 @@ uv run python -m py_compile benchmarks/harness/*.py
 bash db/r1_smoke.sh   # si Docker et .env sont disponibles
 bash db/r3_smoke.sh   # idem ; base temporaire supprimée à la fin
 bash db/r4_smoke.sh   # idem ; utilise benchmarks/.venv et le cache HF
+bash db/r5_smoke.sh   # idem ; CLI de validation sur base temporaire
+uv run uam pending    # lecture seule sur la base configurée
 uv run uam-import --dry-run   # lecture seule sur les racines par défaut
 ```
 
@@ -344,11 +395,11 @@ uv run uam-import --dry-run   # lecture seule sur les racines par défaut
 
 Une session suivante est terminée lorsque :
 
-1. le critère de sortie de la phase en cours est vérifié (pour R5 :
-   `uam pending/validate/reject/obsolete` tracent les transitions avec
-   `validated_by`, `verification_method` et `validated_at`, et aucune action de
-   validation n'est exposée via MCP ; T4 reste à confirmer sur des sessions
-   réelles en tenant compte du risque `fr-en`) ;
+1. le critère de sortie de la phase en cours est vérifié (pour R6 : T6 passe
+   depuis un client MCP de test ; `stdout` reste du JSON-RPC pur, les logs vont
+   sur `stderr`, seuls `search_memory` et `save_memory` sont exposés et aucun
+   outil de validation n'est accessible à l'agent ; T4 et l'import WSL2 restent
+   à confirmer sur des sessions réelles en R7) ;
 2. `specs/roadmap.md` et, si nécessaire, `specs/tech-stack.md` reflètent l'état
    réel ;
 3. les tests de fumée sont rejouables par une commande documentée ;
