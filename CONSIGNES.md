@@ -9,9 +9,12 @@ dépôt, les règles à ne pas contourner et la prochaine étape. En cas de dout
 - **R0 est clôturée** : la constitution (`specs/`), le benchmark mesuré
   (`benchmarks/`) et le rapport `benchmarks/BENCHMARK.md` sont commités et
   poussés sur `main`.
-- **Aucun code applicatif n'existe encore** : pas de `docker-compose.yml`, pas
-  de migrations, pas d'importateur, pas de serveur MCP. La prochaine étape est
-  **R1 — Socle de stockage**.
+- **R1 est clôturée** : le socle de stockage est livré (`docker-compose.yml`,
+  migration des 4 tables, scripts de fumée et de persistance). Le test a été
+  exécuté avec succès, y compris après redémarrage du conteneur. La prochaine
+  étape est **R2 — Filtre de secrets**.
+- **Aucun code Python applicatif n'existe encore** : ni filtre, ni importateur,
+  ni serveur MCP.
 - Le dossier `UAM V1 — Dossier de conception technique.md` est la source de
   conception. Il est volontairement **non modifié** ; les corrections à y
   apporter sont listées dans `benchmarks/BENCHMARK.md` §6.2 et doivent être
@@ -141,31 +144,35 @@ Le dataset (`benchmarks/dataset/*.jsonl`) est **gelé** : il sert de clé de
 cache et de référence aux hashs du rapport. Ne pas l'éditer ; créer un
 nouveau dataset versionné si un autre cas de test est nécessaire.
 
-## 7. Prochaine étape : R1 — Socle de stockage
+## 7. Prochaine étape : R2 — Filtre de secrets
 
-Objectif : les quatre tables existent, une recherche vectorielle répond, les
-données survivent au redémarrage des conteneurs (préparation de T11).
+R1 est livrée et vérifiée :
 
-1. Créer `docker-compose.yml` :
-   - image `pgvector/pgvector:pg16` ;
-   - volume nommé pour les données ;
-   - port publié sur `127.0.0.1` uniquement ;
-   - `healthcheck` avec `pg_isready` ;
-   - `shm_size: 1gb` pour les constructions d'index.
-2. Migration initiale versionnée :
-   - extension `vector` ;
-   - tables `memory_sources`, `memory_episodes`, `memories`,
-     `memory_embeddings` (suivre le schéma du dossier de conception) ;
-   - colonne `vector(384)` et index HNSW.
-3. Test de fumée :
-   - insertion de deux vecteurs, recherche `<=>` ;
-   - `docker compose restart`, vérifier que les lignes sont toujours là.
-4. Mettre à jour `specs/roadmap.md` (R1 livrée) uniquement quand le critère
-   de sortie est vérifié.
+- `docker-compose.yml` (`pgvector/pgvector:pg16`, port
+  `127.0.0.1:${UAM_DB_PORT}`, volume nommé, `shm_size: 1gb`, healthcheck) ;
+- `db/migrations/001_initial_schema.sql` (4 tables, `vector(384)`, HNSW) ;
+- `db/apply_migrations.sh` (migrations idempotentes) ;
+- `db/smoke_test.sql`, `db/verify_persistence.sql`, `db/r1_smoke.sh`.
 
-Ensuite, respecter l'ordre de la roadmap : **R2 filtre de secrets → R3
-importateur → R4 recherche/sauvegarde → R5 validation humaine → R6 MCP →
-R7 recette**. Le serveur MCP reste en dernier.
+Pour rejouer la vérification : copier `.env.example` vers `.env`, définir
+`POSTGRES_PASSWORD`, puis `bash db/r1_smoke.sh`. Le script applique les
+migrations, lance l'insertion et la recherche `<=>`, redémarre `db` et vérifie
+que les lignes sont toujours présentes.
+
+R2 — filtre de secrets :
+
+1. Détecteurs : préfixes de clés (`sk-`, `ghp_`, `AKIA`), en-têtes
+   `Authorization: Bearer`, `password=`, `pwd:`, `secret=`, URL JDBC et
+   `postgres://` avec identifiants, blocs de clé privée, valeurs à forte
+   entropie.
+2. Remplacement par `[REDACTED:type]`, drapeau `redacted`, rejet au-delà d'un
+   seuil de secrets. Le filtrage intervient **avant toute écriture et avant
+   embedding** ; les rejets sont journalisés sans la valeur détectée.
+3. Tests : un faux secret par catégorie ; un secret qui passe est bloquant.
+
+Ensuite, respecter l'ordre de la roadmap : **R3 importateur → R4
+recherche/sauvegarde → R5 validation humaine → R6 MCP → R7 recette**. Le
+serveur MCP reste en dernier.
 
 ## 8. Règles non négociables (rappel)
 
@@ -222,6 +229,7 @@ R7 recette**. Le serveur MCP reste en dernier.
 git status
 git diff --cached --check
 .venv/Scripts/python.exe -m py_compile benchmarks/harness/*.py
+bash db/r1_smoke.sh   # si Docker et .env sont disponibles
 ```
 
 - Vérifier qu'aucun fichier `.cache/`, `.venv/`, `__pycache__/` ni session
@@ -245,8 +253,9 @@ git diff --cached --check
 
 Une session suivante est terminée lorsque :
 
-1. le critère de sortie de la phase en cours est vérifié (pour R1 : quatre
-   tables, recherche `<=>` de test, survie au redémarrage) ;
+1. le critère de sortie de la phase en cours est vérifié (pour R2 : filtre de
+   secrets testé par catégorie, secrets bloquants détectés avant écriture et
+   avant embedding) ;
 2. `specs/roadmap.md` et, si nécessaire, `specs/tech-stack.md` reflètent l'état
    réel ;
 3. les tests de fumée sont rejouables par une commande documentée ;

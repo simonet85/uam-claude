@@ -8,3 +8,8 @@ __pycache__/
 
 # Benchmark caches (models and embeddings are large and reproducible)
 benchmarks/.cache/
+
+# Local environment
+.env
+.env.*
+!.env.example

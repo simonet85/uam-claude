@@ -29,7 +29,12 @@ dataset synthétique FR/EN, harness de rappel et de fidélité pgvector, rapport
 décision pré-engagées et limites documentées. Toute modification du dossier de
 conception qui en découle est listée dans `BENCHMARK.md` et appliquée à part.
 
-## Phase R1 — Socle de stockage
+## Phase R1 — Socle de stockage (clôturée)
+
+**Livré** : `docker-compose.yml` (`pgvector/pgvector:pg16`, port
+`127.0.0.1:${UAM_DB_PORT}`, volume nommé, `shm_size: 1gb`, healthcheck),
+migration idempotente `db/migrations/001_initial_schema.sql`, scripts
+`db/apply_migrations.sh` et `db/r1_smoke.sh`.
 
 1. `docker-compose.yml` avec l'image `pgvector/pgvector:pg16`, volume nommé,
    port publié sur `127.0.0.1` uniquement, healthcheck `pg_isready`.
@@ -37,8 +42,10 @@ conception qui en découle est listée dans `BENCHMARK.md` et appliquée à part
    `memory_embeddings`, extension `vector`, index HNSW.
 3. Test de fumée : insertion de deux vecteurs, recherche `<=>`.
 
-**Sortie** : les 4 tables existent ; une recherche vectorielle répond ; les
-données survivent à un redémarrage des conteneurs (préparation de T11).
+**Sortie atteinte** : les 4 tables existent ; une recherche vectorielle répond
+(plus proche voisin attendu, distance cosinus 0) ; les données survivent à un
+redémarrage du conteneur (vérifié par `db/verify_persistence.sql`, rejoué deux
+fois pour confirmer l'idempotence des migrations et des insertions).
 
 ## Phase R2 — Filtre de secrets
 
