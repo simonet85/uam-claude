@@ -151,16 +151,38 @@ exposée par un serveur MCP.
 depuis un statut inattendu, un identifiant inconnu ou invalide est refusé avec
 un code de sortie non nul. L'identité du validateur vient de `--by`, de
 `UAM_VALIDATED_BY` ou du compte OS. Claude Code ne peut pas s'auto-valider
-(ADR-4) ; T6 reste à vérifier en R6 via le serveur MCP.
+(ADR-4) ; T6 est vérifié en R6 via le serveur MCP.
 
-## Phase R6 — Serveur MCP
+## Phase R6 — Serveur MCP (clôturée)
 
-1. Serveur stdio avec le SDK MCP Python, logs sur `stderr` uniquement.
-2. Deux outils : `search_memory`, `save_memory` ; schémas stricts.
-3. Test d'intégration : `initialize` puis `tools/list` puis appels d'outils.
+**Livré** : `src/uam/mcp_server.py` (commande `uam-mcp`, SDK `mcp` 2.3.0,
+serveur bas niveau stdio), `tests/test_mcp_server.py` et
+`tests/mcp_fake_server.py` (25 tests, 137 au total), `db/r6_smoke.sh` et son
+client MCP de test `db/r6_client.py`. `mcp` devient une dépendance du projet.
 
-**Sortie** : T6 passe depuis un client MCP de test ; `stdout` reste du JSON-RPC
-pur.
+1. Serveur stdio, logs sur `stderr` uniquement. Pendant la session,
+   `sys.stdout` est redirigé vers `stderr` : un `print()` égaré n'atteint pas
+   le canal JSON-RPC (le SDK ne détourne que le descripteur 1, et un tampon
+   Python non vidé y aurait écrit à la sortie).
+2. Deux outils seulement, `search_memory` et `save_memory`, avec des schémas
+   JSON stricts (`additionalProperties: false`). `save_memory` n'a pas de
+   paramètre `status` : l'agent ne peut pas s'auto-valider (ADR-4). Les
+   erreurs d'arguments ne recopient jamais la valeur reçue.
+3. Résultats en JSON (texte et `structuredContent`) ; une hypothèse porte
+   `verified: false` et un libellé explicite, et la réponse ajoute un
+   avertissement. `save_memory` rappelle la commande `uam validate`.
+4. La connexion PostgreSQL s'ouvre au premier appel d'outil et se rouvre après
+   une erreur : `tools/list` répond même base arrêtée, et un redémarrage du
+   conteneur ne fige pas le serveur. Le modèle e5-small est préchargé en
+   arrière-plan au démarrage (`UAM_MCP_WARMUP=0` pour le désactiver) ;
+   `HF_HUB_OFFLINE=1` est posé par défaut.
+
+**Sortie atteinte** : T6 passe depuis un client MCP de test sur la vraie
+chaîne (`bash db/r6_smoke.sh`) : `save_memory` crée une `HYPOTHESIS` invisible
+par défaut, `uam validate` la passe en `VERIFIED` hors MCP, puis
+`search_memory` la renvoie en tête parmi des distracteurs ; T7 et T10 sont
+rejoués via MCP. Le test stdio vérifie `initialize`, `tools/list` et les appels
+d'outils, et que chaque ligne de `stdout` est du JSON-RPC.
 
 ## Phase R7 — Recette et intégration Claude Code
 

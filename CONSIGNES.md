@@ -27,9 +27,11 @@ dépôt, les règles à ne pas contourner et la prochaine étape. En cas de dout
 - **R5 est clôturée** : `src/uam/validation.py` et `src/uam/cli.py` exposent
   `uam pending`, `uam validate`, `uam reject`, `uam obsolete` avec transitions
   strictes et audit (`validated_by`, `verification_method`, `validated_at`).
-  Les 112 tests passent et `db/r5_smoke.sh` vérifie les transitions réelles.
-  La prochaine étape est **R6 — Serveur MCP**.
-- **Aucun serveur MCP n'existe encore.**
+  `db/r5_smoke.sh` vérifie les transitions réelles.
+- **R6 est clôturée** : `src/uam/mcp_server.py` (commande `uam-mcp`) expose
+  `search_memory` et `save_memory` en stdio, avec des schémas stricts. Les 137
+  tests passent et `db/r6_smoke.sh` vérifie T6 sur la vraie chaîne. La
+  prochaine étape est **R7 — Recette et intégration Claude Code**.
 - Le dossier `UAM V1 — Dossier de conception technique.md` est la source de
   conception. Il est volontairement **non modifié** ; les corrections à y
   apporter sont listées dans `benchmarks/BENCHMARK.md` §6.2 et doivent être
@@ -160,7 +162,7 @@ Le dataset (`benchmarks/dataset/*.jsonl`) est **gelé** : il sert de clé de
 cache et de référence aux hashs du rapport. Ne pas l'éditer ; créer un
 nouveau dataset versionné si un autre cas de test est nécessaire.
 
-## 7. R5 livrée, prochaine étape : R6 — Serveur MCP
+## 7. R6 livrée, prochaine étape : R7 — Recette et intégration
 
 R1 à R3 restent les fondations vérifiées :
 
@@ -209,6 +211,18 @@ R5 est livrée :
 - `db/r5_smoke.sh` : base temporaire, `pending`, validation, rejet,
   obsolescence, refus des transitions invalides et audit SQL.
 
+R6 est livrée :
+
+- `src/uam/mcp_server.py` : serveur bas niveau du SDK `mcp` 2.3.0 en stdio,
+  commande `uam-mcp` (ou `python -m uam.mcp_server`). Deux outils seulement,
+  schémas JSON stricts validés avant `MemoryService`. La base s'ouvre au
+  premier appel et se rouvre après une erreur ; le modèle est préchargé en
+  arrière-plan.
+- `tests/test_mcp_server.py` (client en processus et vrai processus stdio
+  piloté par `tests/mcp_fake_server.py`) : 25 tests ajoutés, 137 au total.
+- `db/r6_smoke.sh` + `db/r6_client.py` : client MCP de test (`initialize`,
+  `tools/list`, appels), base temporaire, vrai modèle hors ligne, T6, T7, T10.
+
 Vérifier avant de continuer :
 
 ```bash
@@ -218,6 +232,7 @@ uv run uam pending                 # lecture seule
 bash db/r3_smoke.sh                # Docker doit être démarré
 bash db/r4_smoke.sh                # benchmarks/.venv et cache HF requis
 bash db/r5_smoke.sh                # CLI de validation sur base temporaire
+bash db/r6_smoke.sh                # serveur MCP réel, environ 3 minutes
 ```
 
 Comportements à respecter pour R4 :
@@ -249,15 +264,32 @@ sessions réelles en R7. Le smoke R4 vérifie T4 au niveau API sur des données
 synthétiques, avec le français et l'anglais mêlés mais sans conclure sur ce
 risque. L'import effectif de sessions WSL2 reste aussi à valider en R7.
 
-R6 — serveur MCP :
+Comportements à respecter pour R6 :
 
-1. Serveur stdio avec le SDK MCP Python, logs sur `stderr` uniquement.
-2. Deux outils seulement : `search_memory`, `save_memory` ; schémas stricts.
-3. Test d'intégration : `initialize`, `tools/list`, puis appels d'outils.
+- `stdout` ne porte que du JSON-RPC : logs sur `stderr`, et `sys.stdout`
+  redirigé vers `stderr` pendant la session. Ne jamais écrire sur le vrai
+  `stdout` depuis le serveur ;
+- les schémas restent stricts (`additionalProperties: false`) ; `save_memory`
+  n'accepte pas de `status`, et aucun outil `validate/reject/obsolete` ne doit
+  être ajouté (ADR-4) ;
+- les messages d'erreur ne recopient pas les valeurs reçues (un secret refusé
+  ne revient pas au client) ;
+- le SDK arrête la session dès la fin de `stdin` et abandonne les requêtes en
+  cours : un client de test doit garder `stdin` ouvert jusqu'aux réponses ;
+- le serveur a besoin de torch et transformers : `uv sync --extra embeddings`,
+  ou l'interpréteur de `benchmarks/.venv` avec `PYTHONPATH=src`. Le cache
+  Hugging Face doit contenir e5-small (`HF_HOME`), car `HF_HUB_OFFLINE=1` est
+  posé par défaut.
 
-Ensuite, respecter l'ordre de la roadmap : **R6 MCP → R7 recette**. Le serveur
-MCP reste en dernier ; aucune commande `validate/reject/obsolete` ne doit y
-être ajoutée.
+R7 — recette et intégration Claude Code :
+
+1. Déclarer le serveur dans Claude Code (scope projet ou utilisateur), par
+   exemple `uv run --directory <dépôt> --extra embeddings uam-mcp`, avec
+   `HF_HOME` vers le cache local ; aucun mot de passe dans la configuration
+   (il vient de `.env`).
+2. Passe complète T1 à T12, dont T8 (localhost uniquement) et T12 (hors
+   connexion), et T4 sur des sessions réelles (risque `fr-en`).
+3. Relecture manuelle d'un échantillon importé, dont l'import WSL2.
 
 ## 8. Règles non négociables (rappel)
 
@@ -395,11 +427,10 @@ uv run uam-import --dry-run   # lecture seule sur les racines par défaut
 
 Une session suivante est terminée lorsque :
 
-1. le critère de sortie de la phase en cours est vérifié (pour R6 : T6 passe
-   depuis un client MCP de test ; `stdout` reste du JSON-RPC pur, les logs vont
-   sur `stderr`, seuls `search_memory` et `save_memory` sont exposés et aucun
-   outil de validation n'est accessible à l'agent ; T4 et l'import WSL2 restent
-   à confirmer sur des sessions réelles en R7) ;
+1. le critère de sortie de la phase en cours est vérifié (pour R7 : T1 à T12
+   passent depuis Claude Code, y compris hors connexion et en localhost
+   uniquement ; T4 et l'import WSL2 sont confirmés sur des sessions réelles ;
+   un échantillon importé est relu à la main) ;
 2. `specs/roadmap.md` et, si nécessaire, `specs/tech-stack.md` reflètent l'état
    réel ;
 3. les tests de fumée sont rejouables par une commande documentée ;
