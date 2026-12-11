@@ -7,6 +7,13 @@ dependencies = [
     "psycopg[binary]>=3.2",
 ]
 
+[project.optional-dependencies]
+# Local embedding runtime (T12). Install with `uv sync --extra embeddings`.
+embeddings = [
+    "torch>=2.2",
+    "transformers>=4.40",
+]
+
 [project.scripts]
 uam-import = "uam.importer:main"
 

@@ -103,7 +103,16 @@ les secrets masqués, la reprise et l'absence de souvenir. La commande
 d'import est `uv run uam-import --dry-run` (ou
 `uv run python -m uam.importer --dry-run`).
 
-## Phase R4 — Recherche et sauvegarde
+## Phase R4 — Recherche et sauvegarde (clôturée)
+
+**Livré** : `src/uam/embeddings.py` (`intfloat/multilingual-e5-small`,
+384d, moyenne masquée, L2, préfixes `query:`/`passage:`, imports paresseux de
+torch/transformers), `src/uam/memory_store.py` (recherche HNSW filtrée,
+sauvegarde transactionnelle et fusion d'un souvenir quasi identique),
+`src/uam/memory.py` (`MemoryService.search_memory` / `save_memory`),
+`tests/test_memory.py` (21 tests, 82 au total) et `db/r4_smoke.sh`. Le runtime
+d'embedding est l'extra optionnel `embeddings` (`uv sync --extra embeddings`) ;
+le smoke utilise `benchmarks/.venv` et le cache Hugging Face local hors ligne.
 
 1. `search_memory` : `VERIFIED` par défaut, `include_hypotheses` explicite et
    étiqueté, filtres `memory_type`, `OBSOLETE` jamais renvoyé, `limit` 5 par
@@ -113,7 +122,13 @@ d'import est `uv run uam-import --dry-run` (ou
 3. Embeddings calculés uniquement sur le contenu nettoyé ; nom du modèle stocké
    avec chaque vecteur.
 
-**Sortie** : T4, T5, T7 et T10 passent au niveau API.
+**Sortie atteinte** : T4, T5, T7 et T10 passent au niveau API. Le smoke réel
+vérifie avec le modèle e5-small hors ligne : le souvenir Hibernate/Oracle
+`VARCHAR2` ressort dans les 3 premiers résultats parmi des souvenirs `VERIFIED`,
+les hypothèses ne sortent que sur demande et sont étiquetées, un souvenir
+`OBSOLETE` n'est jamais renvoyé, un doublon est fusionné, et un contenu à quatre
+secrets est refusé sans fuite. Le risque `fr-en` de l'ADR-2 reste à contrôler
+en recette (R7).
 
 ## Phase R5 — Validation humaine
 

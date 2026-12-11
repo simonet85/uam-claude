@@ -18,10 +18,13 @@ dépôt, les règles à ne pas contourner et la prochaine étape. En cas de dout
 - **R3 est clôturée** : l'importateur JSONL (`src/uam/config.py`,
   `src/uam/store.py`, `src/uam/importer.py`) reprend par `sha256`/`lines_read`,
   filtre avant écriture, accepte plusieurs racines Windows/WSL2, refuse un
-  fichier tronqué et ne crée aucun souvenir (ADR-3). Les 61 tests passent et
-  `db/r3_smoke.sh` vérifie la base réelle (dry-run, reprise, croissance,
-  secrets masqués, `memories = 0`). La prochaine étape est **R4 — Recherche et
-  sauvegarde**.
+  fichier tronqué et ne crée aucun souvenir (ADR-3). `db/r3_smoke.sh` vérifie
+  la base réelle.
+- **R4 est clôturée** : `src/uam/embeddings.py` (e5-small local 384d, imports
+  paresseux), `src/uam/memory_store.py` (recherche HNSW filtrée, sauvegarde
+  transactionnelle, fusion) et `src/uam/memory.py` (`search_memory`,
+  `save_memory`). Les 82 tests passent et `db/r4_smoke.sh` vérifie le modèle
+  réel hors ligne. La prochaine étape est **R5 — Validation humaine**.
 - **Aucun serveur MCP n'existe encore.**
 - Le dossier `UAM V1 — Dossier de conception technique.md` est la source de
   conception. Il est volontairement **non modifié** ; les corrections à y
@@ -48,6 +51,7 @@ WSL2 : les chemins et les fins de ligne restent ainsi natifs.
 | --- | --- |
 | Python | **3.11** (un venv 3.12 sans torch a déjà fait échouer le benchmark) |
 | `uv` | 0.11.x ou plus récent |
+| Embeddings | `torch` + `transformers` via `uv sync --extra embeddings`, ou `benchmarks/.venv` ; modèle e5-small (~470 Mo de cache) |
 | Docker | Docker Desktop (Windows) ou Docker Engine + Compose (WSL2) |
 | RAM | 16 Go recommandés ; 8 Go possibles mais le run HNSW 50k peut saturer |
 | Disque | ~2 Go pour e5-small + MiniLM, 4,3 Go pour bge-m3 optionnel, image Docker |
@@ -152,76 +156,73 @@ Le dataset (`benchmarks/dataset/*.jsonl`) est **gelé** : il sert de clé de
 cache et de référence aux hashs du rapport. Ne pas l'éditer ; créer un
 nouveau dataset versionné si un autre cas de test est nécessaire.
 
-## 7. R3 livrée, prochaine étape : R4 — Recherche et sauvegarde
+## 7. R4 livrée, prochaine étape : R5 — Validation humaine
 
-R1 et R2 restent les fondations vérifiées :
+R1 à R3 restent les fondations vérifiées :
 
 - `docker-compose.yml` (pgvector/pgvector:pg16, port
   `127.0.0.1:${UAM_DB_PORT}`, volume nommé, `shm_size: 1gb`, healthcheck) ;
 - `db/migrations/001_initial_schema.sql` (4 tables, `vector(384)`, HNSW) ;
 - `db/apply_migrations.sh`, `db/smoke_test.sql`, `db/verify_persistence.sql`,
-  `db/r1_smoke.sh` ;
-- filtre de secrets `src/uam/secrets.py` et ses 33 tests.
+  `db/r1_smoke.sh`, `db/r3_smoke.sh` ;
+- filtre de secrets `src/uam/secrets.py` et ses 33 tests ;
+- importateur `src/uam/config.py`, `src/uam/store.py`, `src/uam/importer.py`
+  (reprise, racines multiples, filtrage, aucun souvenir créé).
 
-R3 est livrée :
+R4 est livrée :
 
-- `src/uam/config.py` : chargement de `.env` sans écraser l'environnement,
-  racines `UAM_PROJECT_ROOTS`/`--root` plus valeurs par défaut Windows et
-  WSL2, paramètres PostgreSQL.
-- `src/uam/store.py` : lecture/écriture limitées à `memory_sources` et
-  `memory_episodes`, une transaction par fichier, verrou par session et
-  contrôle de l'état attendu. Aucune référence à `memories` ni
-  `memory_embeddings`.
-- `src/uam/importer.py` : découverte multi-racines, déduplication par
-  `session_id`, reprise par `sha256`/`lines_read`, parsing tolérant, filtrage
-  des secrets avant écriture, un épisode par tour (ADR-6), `--dry-run`,
-  commande `uam-import`.
-- `tests/test_importer.py`, `tests/test_config.py` : 28 tests ajoutés, 61 au
-  total. Le test statique interdit toute écriture SQL sur `memories` et
-  `memory_embeddings`.
-- `db/r3_smoke.sh` : crée une base temporaire, vérifie que `--dry-run` n'écrit
-  rien, que la relance est idempotente, que la croissance rouvre le dernier
-  tour, que le faux secret est masqué et que `memories = 0`.
+- `src/uam/embeddings.py` : `intfloat/multilingual-e5-small`, 384d, moyenne
+  masquée, L2, préfixes `query:`/`passage:`. torch/transformers sont importés
+  paresseusement ; l'extra `embeddings` les installe.
+- `src/uam/memory_store.py` : recherche cosinus HNSW filtrée (statut, type),
+  `hnsw.iterative_scan` si pgvector ≥ 0.8, sauvegarde transactionnelle,
+  fusion d'un souvenir quasi identique (distance ≤ 0,02, même type, jamais
+  `OBSOLETE`).
+- `src/uam/memory.py` : `MemoryService.search_memory` (`VERIFIED` par défaut,
+  `include_hypotheses` explicite et étiqueté, `OBSOLETE` jamais renvoyé,
+  `limit` 5/20) et `save_memory` (`HYPOTHESIS` uniquement, filtrage avant
+  embedding, refus d'un statut `VERIFIED`).
+- `tests/test_memory.py` : 21 tests ajoutés, 82 au total.
+- `db/r4_smoke.sh` : base temporaire, vrai modèle e5-small hors ligne,
+  T4 dans les 3 premiers résultats, hypothèses étiquetées, `OBSOLETE` exclu,
+  fusion, refus de quatre secrets, embeddings alignés sur les souvenirs.
 
 Vérifier avant de continuer :
 
 ```bash
 uv sync
 uv run pytest
-uv run uam-import --dry-run        # nécessite .env et le conteneur db
 bash db/r3_smoke.sh                # Docker doit être démarré
+bash db/r4_smoke.sh                # benchmarks/.venv et cache HF requis
 ```
 
-Comportements à respecter :
+Comportements à respecter pour R4 :
 
-- le fichier est supposé **append-only** ; un fichier qui rétrécit est refusé
-  sans réécriture, et une réécriture sans nouvelle ligne complète est ignorée ;
-- une dernière ligne sans `\n` est différée jusqu'à sa complétion ;
-- le dernier épisode encore ouvert est rouvert et mis à jour quand le fichier
-  grandit ;
-- les lignes JSON invalides sont journalisées et ignorées ; aucun contenu brut
-  n'est journalisé ;
-- un événement refusé par le filtre est exclu ; un épisode sans événement
-  accepté n'est pas écrit ;
-- l'import ne crée aucun souvenir et ne calcule aucun embedding.
+- `save_memory` ne calcule l'embedding que sur le contenu déjà filtré ; un
+  contenu refusé par le filtre ne produit ni souvenir ni vecteur ;
+- une hypothèse n'est jamais renvoyée par défaut ; `include_hypotheses` la
+  renvoie avec son statut, ce qui l'étiquette ;
+- un `OBSOLETE` n'est jamais renvoyé, même avec `include_hypotheses` ;
+- la fusion ne traverse ni les types, ni un souvenir `OBSOLETE` ; un souvenir
+  `VERIFIED` existant peut absorber un doublon sans être rétrogradé ;
+- le nom du modèle est stocké avec chaque vecteur ; aucun mélange de modèles
+  ou de dimensions.
 
-L'import effectif de sessions WSL2 reste à valider sur une machine où la
-racine WSL est montée ; le code signale une racine indisponible sans bloquer
-les autres. Ce point est à couvrir en recette R7.
+Le risque `fr-en` de l'ADR-2 (e5-small R@1 0,476) reste à contrôler sur des
+sessions réelles en R7. Le smoke R4 vérifie T4 au niveau API sur des données
+synthétiques, avec le français et l'anglais mêlés mais sans conclure sur ce
+risque. L'import effectif de sessions WSL2 reste aussi à valider en R7.
 
-R4 — recherche et sauvegarde :
+R5 — validation humaine :
 
-1. `search_memory` : `VERIFIED` par défaut, `include_hypotheses` explicite et
-   étiqueté, filtres `memory_type`, `OBSOLETE` jamais renvoyé, `limit` 5 par
-   défaut et 20 maximum.
-2. `save_memory` : toujours `HYPOTHESIS`, filtrage des secrets, fusion d'un
-   souvenir quasi identique, refus de créer un `VERIFIED`.
-3. Embeddings calculés uniquement sur le contenu nettoyé, modèle
-   `intfloat/multilingual-e5-small` (384d) et nom du modèle stocké avec chaque
-   vecteur.
+1. `uam pending` : liste des hypothèses avec source et confiance.
+2. `uam validate <id> [--method ...]` : `HYPOTHESIS` → `VERIFIED`, renseigne
+   `validated_by`, `verification_method`, `validated_at`.
+3. `uam reject <id>` et `uam obsolete <id>` : transitions documentées.
+4. Aucune de ces actions n'est exposée via MCP ni accessible à l'agent.
 
-Ensuite, respecter l'ordre de la roadmap : **R4 → R5 validation humaine →
-R6 MCP → R7 recette**. Le serveur MCP reste en dernier.
+Ensuite, respecter l'ordre de la roadmap : **R5 validation humaine → R6 MCP →
+R7 recette**. Le serveur MCP reste en dernier.
 
 ## 8. Règles non négociables (rappel)
 
@@ -267,12 +268,31 @@ R6 MCP → R7 recette**. Le serveur MCP reste en dernier.
   (backend Hatchling) ; pas besoin de `PYTHONPATH=src`. La commande
   `uam-import --dry-run` lit l'état PostgreSQL et ne peut pas travailler sans
   `.env` ni conteneur `db`.
+- **Embeddings optionnels** : `uv sync` n'installe ni torch ni transformers ;
+  les tests unitaires utilisent un faux embedder. Pour le vrai modèle,
+  `uv sync --extra embeddings` (ou `benchmarks/.venv`). Le smoke R4 choisit
+  `benchmarks/.venv` par défaut ; `UAM_EMBED_PYTHON` permet d'indiquer un autre
+  interpréteur qui possède torch, transformers et psycopg.
+- **Modèle e5-small hors ligne** : le smoke R4 fixe `HF_HOME` sur
+  `benchmarks/.cache/hf` et `HF_HUB_OFFLINE=1`. Le premier téléchargement
+  demande le réseau (~470 Mo) ; ensuite la recherche et l'enregistrement
+  n'ouvrent aucune connexion sortante (T12).
+- **Fusion de souvenirs** : seuil de distance cosinus 0,02, même `memory_type`,
+  jamais vers un `OBSOLETE`. Ne pas relever ce seuil sans mesurer les faux
+  positifs : la fusion renvoie le contenu existant et n'ajoute pas le nouveau.
+- **Recherche HNSW filtrée** : `hnsw.iterative_scan` n'est activé que si
+  pgvector ≥ 0.8 (1.0.0 vérifié). Sur une version antérieure, le rappel d'une
+  recherche filtrée peut être moindre ; ne pas retirer les filtres SQL.
+- **Nom du modèle dans les vecteurs** : chaque ligne de `memory_embeddings`
+  porte le modèle. Changer de modèle exige une migration explicite ; ne jamais
+  mélanger deux modèles ou deux dimensions dans la même colonne.
 - **`UAM_DATABASE_URL`** : si cette variable est dans `.env`, elle prend le
   pas sur `POSTGRES_DB`. Le smoke la vide explicitement pour utiliser une base
   temporaire ; ne pas la définir par accident vers une base de production.
-- **Base temporaire du smoke** : `db/r3_smoke.sh` crée
-  `uam_r3_smoke_<pid>`, applique la migration, puis la supprime via `trap`.
-  Ne pas interrompre le script brutalement sans vérifier les bases restantes.
+- **Base temporaire des smokes** : `db/r3_smoke.sh` et `db/r4_smoke.sh`
+  créent `uam_r3_smoke_<pid>` ou `uam_r4_smoke_<pid>`, appliquent la migration,
+  puis la suppriment via `trap`. Ne pas interrompre brutalement sans vérifier
+  les bases restantes.
 - **Cache Hugging Face** : sans symlinks Windows, bge-m3 duplique ses poids
   (4,3 Go). `.cache/` est ignoré par git ; ne pas le commiter.
 - **Fins de ligne** : `.gitattributes` force LF pour les JSONL, Python et
@@ -299,6 +319,7 @@ uv run pytest
 uv run python -m py_compile benchmarks/harness/*.py
 bash db/r1_smoke.sh   # si Docker et .env sont disponibles
 bash db/r3_smoke.sh   # idem ; base temporaire supprimée à la fin
+bash db/r4_smoke.sh   # idem ; utilise benchmarks/.venv et le cache HF
 uv run uam-import --dry-run   # lecture seule sur les racines par défaut
 ```
 
@@ -323,9 +344,11 @@ uv run uam-import --dry-run   # lecture seule sur les racines par défaut
 
 Une session suivante est terminée lorsque :
 
-1. le critère de sortie de la phase en cours est vérifié (pour R4 : T4, T5,
-   T7 et T10 passent au niveau API ; `T4` doit être contrôlé en tenant compte
-   du risque `fr-en` documenté) ;
+1. le critère de sortie de la phase en cours est vérifié (pour R5 :
+   `uam pending/validate/reject/obsolete` tracent les transitions avec
+   `validated_by`, `verification_method` et `validated_at`, et aucune action de
+   validation n'est exposée via MCP ; T4 reste à confirmer sur des sessions
+   réelles en tenant compte du risque `fr-en`) ;
 2. `specs/roadmap.md` et, si nécessaire, `specs/tech-stack.md` reflètent l'état
    réel ;
 3. les tests de fumée sont rejouables par une commande documentée ;
