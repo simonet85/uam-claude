@@ -14,8 +14,15 @@ dépôt, les règles à ne pas contourner et la prochaine étape. En cas de dout
   exécuté avec succès, y compris après redémarrage du conteneur.
 - **R2 est clôturée** : le filtre de secrets (`src/uam/secrets.py`) et ses
   tests par catégorie passent. Le projet Python 3.11 est synchronisé avec
-  `uv`. La prochaine étape est **R3 — Importateur JSONL**.
-- **Aucun importateur ni serveur MCP n'existe encore.**
+  `uv`.
+- **R3 est clôturée** : l'importateur JSONL (`src/uam/config.py`,
+  `src/uam/store.py`, `src/uam/importer.py`) reprend par `sha256`/`lines_read`,
+  filtre avant écriture, accepte plusieurs racines Windows/WSL2, refuse un
+  fichier tronqué et ne crée aucun souvenir (ADR-3). Les 61 tests passent et
+  `db/r3_smoke.sh` vérifie la base réelle (dry-run, reprise, croissance,
+  secrets masqués, `memories = 0`). La prochaine étape est **R4 — Recherche et
+  sauvegarde**.
+- **Aucun serveur MCP n'existe encore.**
 - Le dossier `UAM V1 — Dossier de conception technique.md` est la source de
   conception. Il est volontairement **non modifié** ; les corrections à y
   apporter sont listées dans `benchmarks/BENCHMARK.md` §6.2 et doivent être
@@ -145,47 +152,76 @@ Le dataset (`benchmarks/dataset/*.jsonl`) est **gelé** : il sert de clé de
 cache et de référence aux hashs du rapport. Ne pas l'éditer ; créer un
 nouveau dataset versionné si un autre cas de test est nécessaire.
 
-## 7. Prochaine étape : R3 — Importateur JSONL
+## 7. R3 livrée, prochaine étape : R4 — Recherche et sauvegarde
 
-R1 est livrée et vérifiée :
+R1 et R2 restent les fondations vérifiées :
 
-- `docker-compose.yml` (`pgvector/pgvector:pg16`, port
+- `docker-compose.yml` (pgvector/pgvector:pg16, port
   `127.0.0.1:${UAM_DB_PORT}`, volume nommé, `shm_size: 1gb`, healthcheck) ;
 - `db/migrations/001_initial_schema.sql` (4 tables, `vector(384)`, HNSW) ;
-- `db/apply_migrations.sh` (migrations idempotentes) ;
-- `db/smoke_test.sql`, `db/verify_persistence.sql`, `db/r1_smoke.sh`.
+- `db/apply_migrations.sh`, `db/smoke_test.sql`, `db/verify_persistence.sql`,
+  `db/r1_smoke.sh` ;
+- filtre de secrets `src/uam/secrets.py` et ses 33 tests.
 
-Pour rejouer la vérification : copier `.env.example` vers `.env`, définir
-`POSTGRES_PASSWORD`, puis `bash db/r1_smoke.sh`.
+R3 est livrée :
 
-R2 est livrée :
+- `src/uam/config.py` : chargement de `.env` sans écraser l'environnement,
+  racines `UAM_PROJECT_ROOTS`/`--root` plus valeurs par défaut Windows et
+  WSL2, paramètres PostgreSQL.
+- `src/uam/store.py` : lecture/écriture limitées à `memory_sources` et
+  `memory_episodes`, une transaction par fichier, verrou par session et
+  contrôle de l'état attendu. Aucune référence à `memories` ni
+  `memory_embeddings`.
+- `src/uam/importer.py` : découverte multi-racines, déduplication par
+  `session_id`, reprise par `sha256`/`lines_read`, parsing tolérant, filtrage
+  des secrets avant écriture, un épisode par tour (ADR-6), `--dry-run`,
+  commande `uam-import`.
+- `tests/test_importer.py`, `tests/test_config.py` : 28 tests ajoutés, 61 au
+  total. Le test statique interdit toute écriture SQL sur `memories` et
+  `memory_embeddings`.
+- `db/r3_smoke.sh` : crée une base temporaire, vérifie que `--dry-run` n'écrit
+  rien, que la relance est idempotente, que la croissance rouvre le dernier
+  tour, que le faux secret est masqué et que `memories = 0`.
 
-- module `src/uam/secrets.py`, sans dépendance runtime ;
-- `tests/test_secrets.py`, un scénario par catégorie ;
-- commande : `.venv/Scripts/python.exe -m pytest` (33 tests).
+Vérifier avant de continuer :
 
-Le contrat est explicite : après `filter_secrets(...)`, seul
-`FilterResult.require_text()` peut alimenter une écriture PostgreSQL ou un
-embedding. Si `result.rejected` est vrai, `text` est `None` : l'événement est
-exclu. Si `result.redacted` est vrai, le texte contient
-`[REDACTED:type]`. Aucun log de rejet ne contient la valeur détectée.
+```bash
+uv sync
+uv run pytest
+uv run uam-import --dry-run        # nécessite .env et le conteneur db
+bash db/r3_smoke.sh                # Docker doit être démarré
+```
 
-R3 — importateur JSONL :
+Comportements à respecter :
 
-1. Découvrir les racines configurées par `UAM_PROJECT_ROOTS` (Windows
-   `%USERPROFILE%\.claude\projects` et WSL2), avec déduplication par
-   `session_id`.
-2. Comparer `sha256` et reprendre à `lines_read` ; une transaction par
-   fichier, avec `--dry-run` initial (ADR-5).
-3. Parser chaque ligne JSON de façon tolérante ; une ligne invalide est
-   journalisée et ignorée sans bloquer les autres fichiers.
-4. Normaliser les événements, appeler le filtre **avant toute écriture**,
-   dédupliquer par `event_hash`, puis regrouper par tour (ADR-6).
-5. **ADR-3 : l'import ne crée aucun souvenir.** Il stocke uniquement les
-   sessions et épisodes nettoyés.
+- le fichier est supposé **append-only** ; un fichier qui rétrécit est refusé
+  sans réécriture, et une réécriture sans nouvelle ligne complète est ignorée ;
+- une dernière ligne sans `\n` est différée jusqu'à sa complétion ;
+- le dernier épisode encore ouvert est rouvert et mis à jour quand le fichier
+  grandit ;
+- les lignes JSON invalides sont journalisées et ignorées ; aucun contenu brut
+  n'est journalisé ;
+- un événement refusé par le filtre est exclu ; un épisode sans événement
+  accepté n'est pas écrit ;
+- l'import ne crée aucun souvenir et ne calcule aucun embedding.
 
-Ensuite, respecter l'ordre de la roadmap : **R4 recherche/sauvegarde → R5
-validation humaine → R6 MCP → R7 recette**. Le serveur MCP reste en dernier.
+L'import effectif de sessions WSL2 reste à valider sur une machine où la
+racine WSL est montée ; le code signale une racine indisponible sans bloquer
+les autres. Ce point est à couvrir en recette R7.
+
+R4 — recherche et sauvegarde :
+
+1. `search_memory` : `VERIFIED` par défaut, `include_hypotheses` explicite et
+   étiqueté, filtres `memory_type`, `OBSOLETE` jamais renvoyé, `limit` 5 par
+   défaut et 20 maximum.
+2. `save_memory` : toujours `HYPOTHESIS`, filtrage des secrets, fusion d'un
+   souvenir quasi identique, refus de créer un `VERIFIED`.
+3. Embeddings calculés uniquement sur le contenu nettoyé, modèle
+   `intfloat/multilingual-e5-small` (384d) et nom du modèle stocké avec chaque
+   vecteur.
+
+Ensuite, respecter l'ordre de la roadmap : **R4 → R5 validation humaine →
+R6 MCP → R7 recette**. Le serveur MCP reste en dernier.
 
 ## 8. Règles non négociables (rappel)
 
@@ -218,8 +254,25 @@ validation humaine → R6 MCP → R7 recette**. Le serveur MCP reste en dernier.
 - **Mémoire de l'hôte** : sur 8 Go, le `COPY` de 50k vecteurs peut bloquer
   Docker. Utiliser 16 Go si possible ou réduire les applications ouvertes.
 - **WSL2** : le disque `ext4.vhdx` ne se montait pas sur la machine de
-  benchmark (`OSError`). L'importateur doit signaler une racine indisponible
-  sans bloquer les autres ; l'import WSL2 reste à valider en R3.
+  benchmark (`OSError`). L'importateur signale une racine indisponible sans
+  bloquer les autres ; l'import d'une session WSL réelle reste à valider en
+  recette (R7). Si le nom d'utilisateur WSL diffère du nom Windows, définir
+  `UAM_PROJECT_ROOTS` explicitement.
+- **Import append-only** : `sha256` couvre le fichier entier, y compris une
+  éventuelle ligne finale sans `\n` (différée). Un fichier qui rétrécit est
+  refusé ; une réécriture sans nouvelle ligne complète est ignorée. Ne pas
+  éditer ni tronquer un JSONL déjà importé : la reprise ne sait pas réécrire
+  l'historique.
+- **`uv run uam-import`** : le projet est installé en editable par `uv sync`
+  (backend Hatchling) ; pas besoin de `PYTHONPATH=src`. La commande
+  `uam-import --dry-run` lit l'état PostgreSQL et ne peut pas travailler sans
+  `.env` ni conteneur `db`.
+- **`UAM_DATABASE_URL`** : si cette variable est dans `.env`, elle prend le
+  pas sur `POSTGRES_DB`. Le smoke la vide explicitement pour utiliser une base
+  temporaire ; ne pas la définir par accident vers une base de production.
+- **Base temporaire du smoke** : `db/r3_smoke.sh` crée
+  `uam_r3_smoke_<pid>`, applique la migration, puis la supprime via `trap`.
+  Ne pas interrompre le script brutalement sans vérifier les bases restantes.
 - **Cache Hugging Face** : sans symlinks Windows, bge-m3 duplique ses poids
   (4,3 Go). `.cache/` est ignoré par git ; ne pas le commiter.
 - **Fins de ligne** : `.gitattributes` force LF pour les JSONL, Python et
@@ -241,9 +294,12 @@ validation humaine → R6 MCP → R7 recette**. Le serveur MCP reste en dernier.
 ```bash
 git status
 git diff --cached --check
-.venv/Scripts/python.exe -m pytest
-.venv/Scripts/python.exe -m py_compile benchmarks/harness/*.py
+uv sync
+uv run pytest
+uv run python -m py_compile benchmarks/harness/*.py
 bash db/r1_smoke.sh   # si Docker et .env sont disponibles
+bash db/r3_smoke.sh   # idem ; base temporaire supprimée à la fin
+uv run uam-import --dry-run   # lecture seule sur les racines par défaut
 ```
 
 - Vérifier qu'aucun fichier `.cache/`, `.venv/`, `__pycache__/` ni session
@@ -267,8 +323,9 @@ bash db/r1_smoke.sh   # si Docker et .env sont disponibles
 
 Une session suivante est terminée lorsque :
 
-1. le critère de sortie de la phase en cours est vérifié (pour R3 : T1, T2 et
-   T9 passent, `--dry-run` n'écrit rien et l'import ne crée aucun souvenir) ;
+1. le critère de sortie de la phase en cours est vérifié (pour R4 : T4, T5,
+   T7 et T10 passent au niveau API ; `T4` doit être contrôlé en tenant compte
+   du risque `fr-en` documenté) ;
 2. `specs/roadmap.md` et, si nécessaire, `specs/tech-stack.md` reflètent l'état
    réel ;
 3. les tests de fumée sont rejouables par une commande documentée ;

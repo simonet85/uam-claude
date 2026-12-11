@@ -68,18 +68,40 @@ autorisé vers une écriture PostgreSQL ou un calcul d'embedding. Les tests
 couvrent chaque catégorie, le seuil de rejet, l'absence de secret dans les
 logs et l'idempotence du filtrage.
 
-## Phase R3 — Importateur JSONL
+## Phase R3 — Importateur JSONL (clôturée)
 
-1. Découverte des racines configurées (`UAM_PROJECT_ROOTS`) : Windows
-   `%USERPROFILE%\.claude\projects` et WSL2 ; déduplication par `session_id`.
-2. Comparaison `sha256` et reprise à `lines_read` ; une transaction par fichier.
-3. Parsing tolérant : une ligne invalide est journalisée et ignorée.
-4. Normalisation en événements, filtrage des secrets, déduplication par
-   `event_hash`, regroupement en épisodes (un tour, ADR-6).
-5. **ADR-3 : l'import ne crée aucun souvenir.** Il stocke uniquement des
-   épisodes nettoyés ; les souvenirs naissent via `save_memory`.
+**Livré** : `src/uam/config.py` (racines Windows/WSL2, chargement du `.env`,
+paramètres PostgreSQL), `src/uam/store.py` (écriture limitée à
+`memory_sources` et `memory_episodes`, une transaction par fichier), et
+`src/uam/importer.py` (reprise par `sha256`/`lines_read`, parsing tolérant,
+filtrage avant écriture, un épisode par tour, `--dry-run`). Tests
+`tests/test_importer.py` et `tests/test_config.py` ; smoke PostgreSQL
+`db/r3_smoke.sh`. L'ensemble de la suite compte 61 tests.
 
-**Sortie** : T1, T2 et T9 passent ; import en `--dry-run` initial (ADR-5).
+1. Découverte des racines configurées (`UAM_PROJECT_ROOTS`, `--root`, puis
+   Windows `%USERPROFILE%\.claude\projects` et WSL2), avec déduplication par
+   `session_id` et signalement des racines indisponibles.
+2. Comparaison `sha256` et reprise à `lines_read` ; une transaction par
+   fichier. Un fichier tronqué est refusé sans réécriture. Le dernier tour,
+   encore ouvert à la fin du fichier, est rouvert et mis à jour quand le
+   fichier grandit.
+3. Parsing tolérant : une ligne JSON invalide est journalisée et ignorée sans
+   bloquer les autres lignes ou fichiers. Les types de lignes inconnus, les
+   messages méta et les chaînes latérales sont ignorés.
+4. Normalisation en événements (texte utilisateur/assistant, appels et
+   résultats d'outils, erreurs), filtrage des secrets avant toute écriture,
+   puis regroupement en épisodes (un tour, ADR-6). Le résumé et `event_hash`
+   sont déterministes ; les événements refusés par le filtre sont exclus.
+5. **ADR-3 : l'import ne crée aucun souvenir.** Le store ne référence ni
+   `memories` ni `memory_embeddings` ; le smoke vérifie `memories = 0`.
+
+**Sortie atteinte** : T1, T2 et T9 passent au niveau importateur (lignes
+invalides isolées, relance idempotente, croissance du fichier) ;
+`--dry-run` ne modifie aucune ligne en base ; l'import ne crée aucun souvenir.
+Le smoke s'exécute avec `bash db/r3_smoke.sh` sur une base temporaire et vérifie
+les secrets masqués, la reprise et l'absence de souvenir. La commande
+d'import est `uv run uam-import --dry-run` (ou
+`uv run python -m uam.importer --dry-run`).
 
 ## Phase R4 — Recherche et sauvegarde
 
