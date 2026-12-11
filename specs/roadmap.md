@@ -47,17 +47,26 @@ migration idempotente `db/migrations/001_initial_schema.sql`, scripts
 redémarrage du conteneur (vérifié par `db/verify_persistence.sql`, rejoué deux
 fois pour confirmer l'idempotence des migrations et des insertions).
 
-## Phase R2 — Filtre de secrets
+## Phase R2 — Filtre de secrets (clôturée)
 
-1. Détecteurs : préfixes de clés (`sk-`, `ghp_`, `AKIA`), en-têtes
+**Livré** : module `src/uam/secrets.py` (sans dépendance runtime), suite
+`tests/test_secrets.py` (33 tests), projet Python 3.11 synchronisé avec `uv`
+(`pyproject.toml`, `.python-version`, `uv.lock`).
+
+1. Détecteurs : préfixes de clés (`sk-`, `ghp_`, `AKIA`, etc.), en-têtes
    `Authorization: Bearer`, `password=`, `pwd:`, `secret=`, URL JDBC et
-   `postgres://` avec identifiants, blocs de clé privée, valeurs à forte
-   entropie.
+   `postgres://` avec identifiants, blocs de clé privée, contenu de `.env` et
+   `application.properties`, valeurs à forte entropie.
 2. Remplacement par `[REDACTED:type]`, drapeau `redacted`, rejet au-delà d'un
-   seuil de secrets.
+   seuil de secrets. Le résultat refusé ne porte aucun texte ; les rejets sont
+   journalisés avec type, session et ligne, jamais la valeur.
 3. Tests : un faux secret par catégorie ; un secret qui passe est bloquant.
 
-**Sortie** : le volet filtre de T3 et le volet API de T10 passent.
+**Sortie atteinte** : le volet filtre de T3 et le volet API de T10 passent au
+niveau du module. `FilterResult.require_text()` est le seul point de sortie
+autorisé vers une écriture PostgreSQL ou un calcul d'embedding. Les tests
+couvrent chaque catégorie, le seuil de rejet, l'absence de secret dans les
+logs et l'idempotence du filtrage.
 
 ## Phase R3 — Importateur JSONL
 

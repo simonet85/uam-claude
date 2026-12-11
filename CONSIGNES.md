@@ -11,10 +11,11 @@ dépôt, les règles à ne pas contourner et la prochaine étape. En cas de dout
   poussés sur `main`.
 - **R1 est clôturée** : le socle de stockage est livré (`docker-compose.yml`,
   migration des 4 tables, scripts de fumée et de persistance). Le test a été
-  exécuté avec succès, y compris après redémarrage du conteneur. La prochaine
-  étape est **R2 — Filtre de secrets**.
-- **Aucun code Python applicatif n'existe encore** : ni filtre, ni importateur,
-  ni serveur MCP.
+  exécuté avec succès, y compris après redémarrage du conteneur.
+- **R2 est clôturée** : le filtre de secrets (`src/uam/secrets.py`) et ses
+  tests par catégorie passent. Le projet Python 3.11 est synchronisé avec
+  `uv`. La prochaine étape est **R3 — Importateur JSONL**.
+- **Aucun importateur ni serveur MCP n'existe encore.**
 - Le dossier `UAM V1 — Dossier de conception technique.md` est la source de
   conception. Il est volontairement **non modifié** ; les corrections à y
   apporter sont listées dans `benchmarks/BENCHMARK.md` §6.2 et doivent être
@@ -144,7 +145,7 @@ Le dataset (`benchmarks/dataset/*.jsonl`) est **gelé** : il sert de clé de
 cache et de référence aux hashs du rapport. Ne pas l'éditer ; créer un
 nouveau dataset versionné si un autre cas de test est nécessaire.
 
-## 7. Prochaine étape : R2 — Filtre de secrets
+## 7. Prochaine étape : R3 — Importateur JSONL
 
 R1 est livrée et vérifiée :
 
@@ -155,24 +156,36 @@ R1 est livrée et vérifiée :
 - `db/smoke_test.sql`, `db/verify_persistence.sql`, `db/r1_smoke.sh`.
 
 Pour rejouer la vérification : copier `.env.example` vers `.env`, définir
-`POSTGRES_PASSWORD`, puis `bash db/r1_smoke.sh`. Le script applique les
-migrations, lance l'insertion et la recherche `<=>`, redémarre `db` et vérifie
-que les lignes sont toujours présentes.
+`POSTGRES_PASSWORD`, puis `bash db/r1_smoke.sh`.
 
-R2 — filtre de secrets :
+R2 est livrée :
 
-1. Détecteurs : préfixes de clés (`sk-`, `ghp_`, `AKIA`), en-têtes
-   `Authorization: Bearer`, `password=`, `pwd:`, `secret=`, URL JDBC et
-   `postgres://` avec identifiants, blocs de clé privée, valeurs à forte
-   entropie.
-2. Remplacement par `[REDACTED:type]`, drapeau `redacted`, rejet au-delà d'un
-   seuil de secrets. Le filtrage intervient **avant toute écriture et avant
-   embedding** ; les rejets sont journalisés sans la valeur détectée.
-3. Tests : un faux secret par catégorie ; un secret qui passe est bloquant.
+- module `src/uam/secrets.py`, sans dépendance runtime ;
+- `tests/test_secrets.py`, un scénario par catégorie ;
+- commande : `.venv/Scripts/python.exe -m pytest` (33 tests).
 
-Ensuite, respecter l'ordre de la roadmap : **R3 importateur → R4
-recherche/sauvegarde → R5 validation humaine → R6 MCP → R7 recette**. Le
-serveur MCP reste en dernier.
+Le contrat est explicite : après `filter_secrets(...)`, seul
+`FilterResult.require_text()` peut alimenter une écriture PostgreSQL ou un
+embedding. Si `result.rejected` est vrai, `text` est `None` : l'événement est
+exclu. Si `result.redacted` est vrai, le texte contient
+`[REDACTED:type]`. Aucun log de rejet ne contient la valeur détectée.
+
+R3 — importateur JSONL :
+
+1. Découvrir les racines configurées par `UAM_PROJECT_ROOTS` (Windows
+   `%USERPROFILE%\.claude\projects` et WSL2), avec déduplication par
+   `session_id`.
+2. Comparer `sha256` et reprendre à `lines_read` ; une transaction par
+   fichier, avec `--dry-run` initial (ADR-5).
+3. Parser chaque ligne JSON de façon tolérante ; une ligne invalide est
+   journalisée et ignorée sans bloquer les autres fichiers.
+4. Normaliser les événements, appeler le filtre **avant toute écriture**,
+   dédupliquer par `event_hash`, puis regrouper par tour (ADR-6).
+5. **ADR-3 : l'import ne crée aucun souvenir.** Il stocke uniquement les
+   sessions et épisodes nettoyés.
+
+Ensuite, respecter l'ordre de la roadmap : **R4 recherche/sauvegarde → R5
+validation humaine → R6 MCP → R7 recette**. Le serveur MCP reste en dernier.
 
 ## 8. Règles non négociables (rappel)
 
@@ -228,6 +241,7 @@ serveur MCP reste en dernier.
 ```bash
 git status
 git diff --cached --check
+.venv/Scripts/python.exe -m pytest
 .venv/Scripts/python.exe -m py_compile benchmarks/harness/*.py
 bash db/r1_smoke.sh   # si Docker et .env sont disponibles
 ```
@@ -253,9 +267,8 @@ bash db/r1_smoke.sh   # si Docker et .env sont disponibles
 
 Une session suivante est terminée lorsque :
 
-1. le critère de sortie de la phase en cours est vérifié (pour R2 : filtre de
-   secrets testé par catégorie, secrets bloquants détectés avant écriture et
-   avant embedding) ;
+1. le critère de sortie de la phase en cours est vérifié (pour R3 : T1, T2 et
+   T9 passent, `--dry-run` n'écrit rien et l'import ne crée aucun souvenir) ;
 2. `specs/roadmap.md` et, si nécessaire, `specs/tech-stack.md` reflètent l'état
    réel ;
 3. les tests de fumée sont rejouables par une commande documentée ;
