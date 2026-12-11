@@ -308,7 +308,8 @@ class MemoryBackend:
 
     The PostgreSQL connection is opened on the first tool call, so the
     server can list its tools even while the database is down. A store error
-    drops the connection; the next call reconnects (T11: container restart).
+    drops the connection and the next attempt reconnects; a search retries
+    once at once (T11: container restart), a save never does.
     """
 
     def __init__(self, factory: Callable[[], tuple[MemoryService, Callable[[], None]]]) -> None:
@@ -317,15 +318,27 @@ class MemoryBackend:
         self._close: Callable[[], None] | None = None
         self._lock = threading.Lock()
 
-    def run(self, action: Callable[[MemoryService], Any]) -> Any:
+    def run(
+        self, action: Callable[[MemoryService], Any], *, retry: bool = False
+    ) -> Any:
+        """Run ``action``; with ``retry``, reconnect once after a store error.
+
+        Only read-only actions may retry: a write cut during its commit
+        cannot be replayed safely.
+        """
         with self._lock:
-            if self._service is None:
-                self._service, self._close = self._factory()
-            try:
-                return action(self._service)
-            except MemoryStoreError:
-                self._reset()
-                raise
+            attempts = 2 if retry else 1
+            for attempt in range(1, attempts + 1):
+                if self._service is None:
+                    self._service, self._close = self._factory()
+                try:
+                    return action(self._service)
+                except MemoryStoreError as exc:
+                    self._reset()
+                    if attempt == attempts:
+                        raise
+                    logger.warning("memory store error, reconnecting once: %s", exc)
+            raise AssertionError("unreachable")  # pragma: no cover
 
     def _reset(self) -> None:
         close, self._service, self._close = self._close, None, None
@@ -349,7 +362,8 @@ def _call_tool(backend: MemoryBackend, name: str, arguments: dict[str, Any]) -> 
                 limit=arguments.get("limit", SEARCH_DEFAULT_LIMIT),
                 include_hypotheses=include,
                 memory_type=arguments.get("memory_type"),
-            )
+            ),
+            retry=True,
         )
         return search_payload(hits, include_hypotheses=include)
 

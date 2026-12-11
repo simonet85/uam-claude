@@ -184,16 +184,27 @@ par défaut, `uam validate` la passe en `VERIFIED` hors MCP, puis
 rejoués via MCP. Le test stdio vérifie `initialize`, `tools/list` et les appels
 d'outils, et que chaque ligne de `stdout` est du JSON-RPC.
 
-## Phase R7 — Recette et intégration Claude Code
+## Phase R7 — Recette et intégration Claude Code (en cours)
+
+**Livré** : rapport `specs/recette.md`, serveur déclaré dans Claude Code au
+niveau utilisateur (`uv run --offline --frozen --extra embeddings uam-mcp`),
+88 vraies sessions importées (685 épisodes), 166 tests, smokes R1 à R6
+rejoués. Défauts trouvés et corrigés : chemins UNC WSL2, caractère NUL qui
+faisait échouer des sessions entières, faux positifs massifs et deux fuites du
+filtre de secrets, smoke R1 qui écrivait dans la vraie base, première
+recherche en erreur après un redémarrage de PostgreSQL.
 
 1. Intégration dans Claude Code (scope projet ou utilisateur, secrets en
-   variables d'environnement).
+   variables d'environnement). ✅
 2. Passe complète T1 à T12, y compris hors connexion (T12) et localhost
-   uniquement (T8).
+   uniquement (T8). ✅ sauf T4 sur cas réels et T12 réseau coupé.
 3. Relecture manuelle d'un échantillon importé ; vérification que les secrets
-   masqués le sont correctement.
+   masqués le sont correctement. ✅ (WSL2 réinstallé, import WSL2 vérifié
+   sur une session synthétique)
 
-**Sortie** : T1 à T12 passent ; la V1 est acceptée.
+**Sortie** : T1 à T12 passent ; la V1 est acceptée. Reste T4 sur des
+souvenirs réels (risque `fr-en`), à mesurer quand la base en contiendra
+(voir `recette.md` §4).
 
 ## Phase R8 — V2 (hors périmètre actuel)
 

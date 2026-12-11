@@ -83,10 +83,12 @@ def default_roots() -> list[Path]:
             if name.strip()
         ]
         for distro in distros:
-            for base in ("//wsl.localhost", "//wsl$"):
+            for host in ("wsl.localhost", "wsl$"):
                 for user in sorted(users):
+                    # Build the UNC share in one string: Path("//host") / share
+                    # drops a slash and yields a drive-relative \host path.
                     roots.append(
-                        Path(base) / distro / "home" / user / ".claude" / "projects"
+                        Path(f"//{host}/{distro}/home/{user}/.claude/projects")
                     )
     else:
         windows_user = (

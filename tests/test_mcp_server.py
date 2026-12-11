@@ -280,19 +280,39 @@ def test_schema_errors_do_not_echo_the_value() -> None:
     assert "AKIAIOSFODNN7EXAMPLE" not in _text(result)
 
 
-def test_store_failure_is_a_tool_error_and_reconnects() -> None:
-    harness = Harness()
-    harness.verified(HIBERNATE)
-    original = harness.store.search
+def _fail_first(harness: Harness, method: str, failures: int) -> dict[str, int]:
+    original = getattr(harness.store, method)
     calls = {"n": 0}
 
     def flaky(*args, **kwargs):
         calls["n"] += 1
-        if calls["n"] == 1:
+        if calls["n"] <= failures:
             raise MemoryStoreError("connection lost")
         return original(*args, **kwargs)
 
-    harness.store.search = flaky
+    setattr(harness.store, method, flaky)
+    return calls
+
+
+def test_search_reconnects_once_transparently() -> None:
+    # T11: a container restart breaks the connection; search is read-only,
+    # so the server reconnects and retries once without surfacing an error.
+    harness = Harness()
+    harness.verified(HIBERNATE)
+    _fail_first(harness, "search", failures=1)
+
+    result = harness.call("search_memory", {"query": HIBERNATE_QUERY})
+
+    assert result.is_error is False
+    assert result.structured_content["count"] == 1
+    assert harness.opened == 2
+    assert harness.closed == 1
+
+
+def test_search_reports_a_persistent_store_failure() -> None:
+    harness = Harness()
+    harness.verified(HIBERNATE)
+    _fail_first(harness, "search", failures=2)
 
     failed = harness.call("search_memory", {"query": HIBERNATE_QUERY})
     recovered = harness.call("search_memory", {"query": HIBERNATE_QUERY})
@@ -301,8 +321,19 @@ def test_store_failure_is_a_tool_error_and_reconnects() -> None:
     assert "memory database unavailable" in _text(failed)
     assert recovered.is_error is False
     assert recovered.structured_content["count"] == 1
-    assert harness.opened == 2
-    assert harness.closed == 1
+
+
+def test_save_is_never_retried_after_a_store_failure() -> None:
+    harness = Harness()
+    calls = _fail_first(harness, "save", failures=1)
+
+    failed = harness.call(
+        "save_memory", {"content": HIBERNATE, "memory_type": "TECHNICAL_CONTEXT"}
+    )
+
+    assert failed.is_error is True
+    assert calls["n"] == 1
+    assert harness.store.records == {}
 
 
 def test_unavailable_database_is_reported_per_call() -> None:

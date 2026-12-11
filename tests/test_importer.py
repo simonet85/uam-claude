@@ -585,3 +585,25 @@ def test_importer_source_contains_no_memory_writes() -> None:
         r"(?i)\b(?:from|join|into|update)\s+(?:public\.)?memory_embeddings\b",
         combined,
     ) is None
+
+
+def test_nul_characters_are_stripped_before_store(tmp_path: Path) -> None:
+    # PostgreSQL text refuses NUL; one \u0000 used to fail the whole file.
+    session_file = tmp_path / "session.jsonl"
+    _write_jsonl(
+        session_file,
+        [
+            _record("user", "Lire le fichier"),
+            _record("assistant", "octets\u0000binaires\u0000ici"),
+        ],
+    )
+    store = FakeStore()
+
+    stats = run_import([session_file.parent], store)
+
+    assert stats.files_failed == 0
+    source = store.get_source(SESSION)
+    assert source is not None
+    summary = store.records[store.list_episodes(source.id)[0].id].summary
+    assert "\x00" not in summary
+    assert "octetsbinairesici" in summary

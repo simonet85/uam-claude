@@ -82,6 +82,41 @@ def test_sensitive_environment_assignments(text: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        # .env read by a tool: each line carries a line-number prefix.
+        ("55:MAIL_PASSWORD=f4k3pa55w0rd99\n56:MAIL_FROM=x", "f4k3pa55w0rd99"),
+        ("    12→DB_PASSWORD=Fake-Pass-2024\n", "Fake-Pass-2024"),
+        ("     7\tSTRIPE_SECRET=fakeStripeValue42\n", "fakeStripeValue42"),
+        # Prefixed keys inline, not at the start of a line.
+        ('curl -d "j_username=bill&j_password=fake-password-1" $B', "fake-password-1"),
+        ("echo DEEPL_API_KEY=fakeDeeplKey123:fx >> .env", "fakeDeeplKey123:fx"),
+        ("db.password: Fake-Value-77", "Fake-Value-77"),
+    ],
+)
+def test_prefixed_and_numbered_secret_keys(text: str, value: str) -> None:
+    result = filter_secrets(text)
+
+    assert result.redacted
+    assert value not in result.require_text()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "password_hash = bcrypt(raw)",
+        "the password field is required",
+        "secretary=Alice",
+    ],
+)
+def test_password_lookalikes_are_kept(text: str) -> None:
+    result = filter_secrets(text)
+
+    assert not result.redacted
+    assert result.require_text() == text
+
+
+@pytest.mark.parametrize(
     ("text", "expected"),
     [
         (
@@ -155,6 +190,47 @@ def test_high_entropy_strings(secret: str) -> None:
     assert result.kinds == (HIGH_ENTROPY,)
     assert result.require_text() == "valeur [REDACTED:high_entropy] ensuite"
     assert secret not in result.require_text()
+
+
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "aB3/xK9+mQ2/pL7wZ4nR8/vT1yU6sE5hJ0cF",
+        "Zx81Kq/Lm02Np/Rs93Tu/Vw45Xy/Ab67Cd/Ef89",
+        "dGhpcyBpcyBhIHNlY3JldCB0b2tlbiB2YWx1ZQ2024",
+        "x7Hk2Lm9Qw4Rt8Yp3Zs6Vb1Nc5Jd0Fg_tail_value",
+        "/home/chris/tokens/q8Zr3kLw9Xp2Vm7Nb4Tc6Yh1Jf5Sd0Ga/value",
+        "q8Zr3kLw9Xp2Vm7Nb4Tc6Yh1Jf5Sd0Ga-4299483e-b5aa-4c90-9da8-eec954bb5120",
+    ],
+)
+def test_random_tokens_with_separators_stay_flagged(secret: str) -> None:
+    result = filter_secrets(f"valeur {secret} ensuite")
+
+    assert result.redacted
+    assert secret not in result.require_text()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "src/main/java/com/example/repository/CustomerRepository.java",
+        "/home/chris/IdeaProjects/uam/src/uam/memory_store.py",
+        "testFindByEmailReturnsUserWhenAccountExists",
+        "test_t4_hibernate_scenario_is_returned_in_top_three",
+        "C--Users-chris-IdeaProjects-DocumentationTAF-Documentation",
+        "spring-boot-starter-data-jpa-hibernate-validator",
+        "AbstractSingletonProxyFactoryBeanConfiguration",
+        "/c/Users/chris/AppData/Local/Temp/claude/6d7215f12ec211f6/"
+        "4299483e-b5aa-4c90-9da8-eec954bb5120/tasks/ba3tzccbp",
+        "src/main/resources/db/changelog/20240115093000_create_customer",
+        "mcp-claude-in-chrome-4299483e-b5aa-4c90-9da8-eec954bb5120",
+    ],
+)
+def test_paths_and_identifiers_are_not_secrets(text: str) -> None:
+    result = filter_secrets(f"voir {text} ici")
+
+    assert not result.redacted
+    assert result.require_text() == f"voir {text} ici"
 
 
 def test_non_secret_text_is_unchanged() -> None:

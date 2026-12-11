@@ -148,9 +148,24 @@ def test_default_roots_include_wsl2_candidates(
     monkeypatch.setenv("USERNAME", "alice")
     monkeypatch.setenv("UAM_WSL_DISTRO", "Ubuntu-Test")
 
-    roots = [str(path) for path in default_roots()]
+    roots = default_roots()
 
-    assert any(
-        "wsl.localhost" in path and "Ubuntu-Test" in path and "alice" in path
-        for path in roots
+    expected = {
+        r"\\wsl.localhost\Ubuntu-Test\home\alice\.claude\projects",
+        r"\\wsl$\Ubuntu-Test\home\alice\.claude\projects",
+    }
+    assert expected <= {str(path) for path in roots}
+    for path in roots[1:]:
+        # A real UNC share, not a path relative to the current drive.
+        assert path.drive.startswith(r"\\wsl")
+        assert path.is_absolute()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows UNC roots")
+def test_split_roots_keeps_unc_shares() -> None:
+    roots = split_roots(
+        r"\\wsl.localhost\Ubuntu-22.04\home\bob\.claude\projects;C:\tmp"
     )
+
+    assert roots[0].drive == r"\\wsl.localhost\Ubuntu-22.04"
+    assert roots[0].is_absolute()

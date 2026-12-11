@@ -32,6 +32,11 @@ dépôt, les règles à ne pas contourner et la prochaine étape. En cas de dout
   `search_memory` et `save_memory` en stdio, avec des schémas stricts. Les 137
   tests passent et `db/r6_smoke.sh` vérifie T6 sur la vraie chaîne. La
   prochaine étape est **R7 — Recette et intégration Claude Code**.
+- **R7 est en cours** : voir `specs/recette.md`. Serveur déclaré dans Claude
+  Code (scope utilisateur), 88 sessions réelles importées, 166 tests. Restent
+  T4 sur souvenirs réels ; T6 est vérifié depuis Claude Code.
+  WSL2 a été réinstallé ; l'import WSL2 est vérifié sur une session
+  synthétique.
 - Le dossier `UAM V1 — Dossier de conception technique.md` est la source de
   conception. Il est volontairement **non modifié** ; les corrections à y
   apporter sont listées dans `benchmarks/BENCHMARK.md` §6.2 et doivent être
@@ -281,15 +286,21 @@ Comportements à respecter pour R6 :
   Hugging Face doit contenir e5-small (`HF_HOME`), car `HF_HUB_OFFLINE=1` est
   posé par défaut.
 
-R7 — recette et intégration Claude Code :
+R7 — recette et intégration Claude Code (en cours, `specs/recette.md`) :
 
-1. Déclarer le serveur dans Claude Code (scope projet ou utilisateur), par
-   exemple `uv run --directory <dépôt> --extra embeddings uam-mcp`, avec
-   `HF_HOME` vers le cache local ; aucun mot de passe dans la configuration
-   (il vient de `.env`).
-2. Passe complète T1 à T12, dont T8 (localhost uniquement) et T12 (hors
-   connexion), et T4 sur des sessions réelles (risque `fr-en`).
-3. Relecture manuelle d'un échantillon importé, dont l'import WSL2.
+- Le serveur est déclaré au niveau utilisateur : `claude mcp add --scope user
+  uam -e HF_HOME=<dépôt>/benchmarks/.cache/hf -- uv run --directory <dépôt>
+  --offline --frozen --extra embeddings uam-mcp`. Le nom doit précéder `-e`
+  (option variadique).
+- Les smokes travaillent tous sur une base temporaire, R1 compris ; aucun ne
+  doit écrire dans la vraie base `uam`.
+- Toute évolution du filtre se mesure sur les vraies sessions par la *forme*
+  des jetons (longueur, classes de caractères), jamais en affichant les
+  valeurs ; chaque règle a des tests dans les deux sens (encore masqué / plus
+  masqué).
+- Un `--dry-run` ne détecte pas les erreurs d'écriture PostgreSQL (NUL par
+  exemple) : la recette se fait sur un vrai import.
+- Reste : T4 sur souvenirs réels (risque `fr-en`).
 
 ## 8. Règles non négociables (rappel)
 

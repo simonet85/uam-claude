@@ -256,6 +256,11 @@ l'index par rapport au scan exact, pas la qualité sémantique.
 
 - Secrets filtrés avant écriture et avant embedding (ADR-7) ; remplacement
   par `[REDACTED:type]` ; seuil d'exclusion ; journaux sans valeur détectée.
+  Les clés préfixées (`MAIL_PASSWORD`, `j_password`, `DEEPL_API_KEY`) et les
+  lignes `.env` lues avec un numéro de ligne (`55:`, `12→`) sont reconnues.
+  Le détecteur d'entropie ignore les jetons faits de mots (chemins,
+  identifiants) et juge à part les UUID ; mesuré en recette (`recette.md`
+  §3.3).
 - PostgreSQL et MCP liés à `localhost` ; aucune connexion sortante.
 - Secrets de configuration (mot de passe de base) en variables
   d'environnement, jamais dans le dépôt.
@@ -278,8 +283,9 @@ l'index par rapport au scan exact, pas la qualité sémantique.
   `hnsw.iterative_scan` n'existe qu'à partir de 0.8.
 - **Windows sans symlinks** : le cache Hugging Face duplique les poids de
   bge-m3 (4,3 Go sur disque pour 2,3 Go de poids) ; e5-small reste à 470 Mo.
-- **WSL2 non monté sur la machine de benchmark** : l'import a été validé sur
-  la racine Windows ; R3 doit rejouer l'import WSL2 sur la machine cible.
+- **WSL2** : le chemin UNC des racines WSL2 était faux jusqu'à R7 (corrigé).
+  L'import WSL2 est vérifié sur une session synthétique ; aucune vraie session
+  n'existe encore côté WSL2 sur le poste de recette.
 - **Ré-embedding** : tout changement de modèle impose une migration complète,
   jamais un mélange de dimensions.
 

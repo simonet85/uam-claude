@@ -12,7 +12,7 @@ import json
 import logging
 import os
 import sys
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
@@ -507,7 +507,22 @@ def _normalize_line(
     event = _normalize_record(value)
     if event is None:
         stats.ignored_records += 1
-    return event
+        return None
+    return _without_nul(event)
+
+
+def _without_nul(event: NormalizedEvent) -> NormalizedEvent:
+    # JSON may carry \u0000 (binary tool output); PostgreSQL text refuses NUL
+    # and would fail the whole file's transaction.
+    if not any("\x00" in part for part in event.segments) and (
+        event.cwd is None or "\x00" not in event.cwd
+    ):
+        return event
+    return replace(
+        event,
+        segments=tuple(part.replace("\x00", "") for part in event.segments),
+        cwd=None if event.cwd is None else event.cwd.replace("\x00", ""),
+    )
 
 
 def _normalize_record(record: dict[str, Any]) -> NormalizedEvent | None:
