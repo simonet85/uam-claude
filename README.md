@@ -136,12 +136,45 @@ Types de souvenirs : `FACT`, `PREFERENCE`, `DECISION`, `LESSON`,
 
 C'est l'étape humaine ; aucun de ces outils n'est exposé à l'agent.
 
+Depuis le dossier du dépôt uam :
+
 ```bash
 uv run uam pending                                    # ce qui attend une décision
+uv run uam pending --full                             # contenu entier
+uv run uam pending --json                             # tous les champs (session, dates…)
 uv run uam validate <id> --method "comment vérifié"   # HYPOTHESIS -> VERIFIED
 uv run uam reject <id>                                # HYPOTHESIS -> OBSOLETE
 uv run uam obsolete <id>                              # VERIFIED -> OBSOLETE
 ```
+
+Depuis un autre dossier (par exemple le projet sur lequel vous travaillez),
+indiquez où est le dépôt avec `--directory` :
+
+```powershell
+uv run --directory C:\chemin\vers\uam uam pending
+uv run --directory C:\chemin\vers\uam uam validate 4e858f92 --method "relu application.properties"
+uv run --directory C:\chemin\vers\uam uam reject dd7f7c99
+```
+
+`pending` affiche un tableau : identifiant court, type, confiance, début du
+contenu et source. Les commandes acceptent l'identifiant court ou tout préfixe
+unique d'au moins 4 caractères ; un préfixe ambigu est refusé.
+
+Pour ne pas retaper le chemin à chaque fois, ajoutez une fonction à votre
+profil PowerShell (`notepad $PROFILE`) :
+
+```powershell
+function uam { uv run --directory C:\chemin\vers\uam uam @args }
+```
+
+Sous Linux ou macOS, l'équivalent dans `~/.bashrc` ou `~/.zshrc` :
+
+```bash
+alias uam='uv run --directory ~/chemin/vers/uam uam'
+```
+
+Ensuite, dans un nouveau terminal, `uam pending` et `uam reject <id>`
+marchent depuis n'importe quel dossier.
 
 Chaque décision enregistre qui l'a prise (`--by`, sinon `UAM_VALIDATED_BY`,
 sinon le compte système), la méthode et la date. `--json` donne une sortie

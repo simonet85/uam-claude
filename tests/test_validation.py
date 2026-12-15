@@ -60,6 +60,9 @@ class FakeValidationStore:
             key=lambda record: (record.created_at, record.id),
         )
 
+    def find_ids(self, prefix: str, limit: int = 2) -> list[str]:
+        return sorted(i for i in self.records if i.startswith(prefix))[:limit]
+
     def transition(
         self,
         memory_id: str,
@@ -207,7 +210,14 @@ def test_unknown_memory_is_refused() -> None:
 
 @pytest.mark.parametrize(
     "memory_id",
-    ["", "not-a-uuid", "11111111-1111-4111-8111"],
+    [
+        "",
+        "not-a-uuid",
+        "abc",
+        "abcd-",
+        "1111111%",
+        "11111111-1111-4111-8111-1111111111111",
+    ],
 )
 def test_invalid_uuid_is_refused_before_store(memory_id: str) -> None:
     store = FakeValidationStore([_record(MEMORY_ID)])
@@ -259,3 +269,35 @@ def test_actor_and_method_are_trimmed() -> None:
 
     assert result.memory.validated_by == "alice"
     assert result.memory.verification_method == "proof"
+
+
+@pytest.mark.parametrize(
+    "prefix", ["1111", "11111111", "11111111-", "11111111-1111-4111-8111"]
+)
+def test_unique_prefix_resolves_to_full_id(prefix: str) -> None:
+    store = FakeValidationStore([_record(MEMORY_ID)])
+    service = ValidationService(store)
+
+    result = service.validate(prefix.upper(), validated_by="alice")
+
+    assert result.memory.id == MEMORY_ID
+    assert store.calls[0]["memory_id"] == MEMORY_ID
+
+
+def test_ambiguous_prefix_is_refused() -> None:
+    other = "11112222-2222-4222-8222-222222222222"
+    store = FakeValidationStore([_record(MEMORY_ID), _record(other)])
+    service = ValidationService(store)
+
+    with pytest.raises(ValidationError, match="ambiguous"):
+        service.reject("1111", validated_by="alice")
+
+    assert store.calls == []
+
+
+def test_unknown_prefix_is_not_found() -> None:
+    store = FakeValidationStore([_record(MEMORY_ID)])
+    service = ValidationService(store)
+
+    with pytest.raises(MemoryNotFoundError):
+        service.validate("abcd1234", validated_by="alice")

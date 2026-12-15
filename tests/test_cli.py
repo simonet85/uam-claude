@@ -61,6 +61,9 @@ class CliStore:
             key=lambda record: (record.created_at, record.id),
         )
 
+    def find_ids(self, prefix: str, limit: int = 2) -> list[str]:
+        return sorted(i for i in self.records if i.startswith(prefix))[:limit]
+
     def transition(
         self,
         memory_id: str,
@@ -122,19 +125,68 @@ def test_pending_json_lists_hypotheses(
     assert payload[0]["status"] == "HYPOTHESIS"
 
 
-def test_pending_text_shows_source_and_confidence(
+def test_pending_text_is_a_table_with_short_ids(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _install(monkeypatch, [_record(FIRST_ID)])
+    _install(
+        monkeypatch,
+        [_record(FIRST_ID), _record(SECOND_ID, content="Deuxieme", offset=1)],
+    )
+    monkeypatch.setenv("COLUMNS", "100")
 
     assert cli.main(["pending"]) == 0
 
     out = capsys.readouterr().out
-    assert FIRST_ID in out
-    assert "confidence=0.80" in out
-    assert "session=session-1" in out
-    assert "ref=README.md" in out
-    assert "Hibernate mappe VARCHAR2" in out
+    lines = out.splitlines()
+    assert lines[0].split() == ["#", "ID", "TYPE", "CONF", "CONTENT"]
+    assert FIRST_ID not in out
+    assert "1  11111111  TECHNICAL_CONTEXT  0.80  Hibernate mappe VARCHAR2" in out
+    assert "source: README.md" in out
+    assert "2 pending." in out
+    assert all(len(line) <= 99 for line in lines[:-1])
+
+
+def test_pending_short_ids_grow_until_unique(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    twin = "11111111-1999-4111-8111-111111111111"
+    _install(monkeypatch, [_record(FIRST_ID), _record(twin, offset=1)])
+
+    assert cli.main(["pending"]) == 0
+
+    out = capsys.readouterr().out
+    assert "11111111-11 " in out
+    assert "11111111-19 " in out
+
+
+def test_pending_truncates_long_content_unless_full(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    words = " ".join(f"mot{index}" for index in range(400))
+    _install(monkeypatch, [_record(FIRST_ID, content=words)])
+    monkeypatch.setenv("COLUMNS", "100")
+
+    assert cli.main(["pending"]) == 0
+    short = capsys.readouterr().out
+    assert "…" in short
+    assert "mot399" not in short
+
+    assert cli.main(["pending", "--full"]) == 0
+    full = capsys.readouterr().out
+    assert "mot399" in full
+    assert "…" not in full
+
+
+def test_transition_accepts_short_id(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = _install(monkeypatch, [_record(FIRST_ID), _record(SECOND_ID)])
+
+    assert cli.main(["reject", "22222222", "--by", "bob"]) == 0
+
+    assert store.records[SECOND_ID].status == "OBSOLETE"
+    assert store.records[FIRST_ID].status == "HYPOTHESIS"
+    assert SECOND_ID in capsys.readouterr().out
 
 
 def test_pending_empty_outputs(

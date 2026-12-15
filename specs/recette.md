@@ -203,7 +203,7 @@ existants ont été complétés à partir des JSONL.
 
 ```bash
 uv sync --extra embeddings
-uv run pytest                      # 176 tests
+uv run pytest                      # 188 tests
 bash db/r1_smoke.sh                # schéma, pgvector, persistance (base temporaire)
 bash db/r3_smoke.sh                # import
 bash db/r4_smoke.sh                # recherche et sauvegarde, modèle réel

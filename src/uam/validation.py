@@ -12,10 +12,11 @@ the current status.
 """
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass
 
-from .memory_store import MemoryRecord, MemoryStore
+from .memory_store import MemoryNotFoundError, MemoryRecord, MemoryStore
 
 HYPOTHESIS = "HYPOTHESIS"
 VERIFIED = "VERIFIED"
@@ -84,7 +85,7 @@ class ValidationService:
         validated_by: object,
         method: object,
     ) -> TransitionResult:
-        checked_id = _memory_id(memory_id)
+        checked_id = self._resolve_id(memory_id)
         actor = _text(validated_by, "validated_by")
         checked_method = _text(method, "verification_method")
         memory = self._store.transition(
@@ -96,14 +97,32 @@ class ValidationService:
         )
         return TransitionResult(memory=memory, previous_status=expected)
 
+    def _resolve_id(self, value: object) -> str:
+        """Accept a full UUID or a unique prefix of at least 4 hex digits."""
+        if not isinstance(value, str) or not value.strip():
+            raise ValidationError(f"invalid memory id: {value!r}")
+        text = value.strip().lower()
+        try:
+            return str(uuid.UUID(text))
+        except ValueError:
+            pass
+        if not _ID_PREFIX_RE.fullmatch(text):
+            raise ValidationError(f"invalid memory id: {value!r}")
+        matches = self._store.find_ids(text, limit=2)
+        if not matches:
+            raise MemoryNotFoundError(text)
+        if len(matches) > 1:
+            raise ValidationError(
+                f"memory id prefix {text!r} is ambiguous; give more characters"
+            )
+        return matches[0]
 
-def _memory_id(value: object) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValidationError(f"invalid memory id: {value!r}")
-    try:
-        return str(uuid.UUID(value.strip()))
-    except ValueError:
-        raise ValidationError(f"invalid memory id: {value!r}") from None
+
+# A UUID prefix: at least 4 hex digits, hyphens only where a UUID has them.
+_ID_PREFIX_RE = re.compile(
+    r"[0-9a-f]{4,7}|[0-9a-f]{8}(?:-[0-9a-f]{0,4}(?:-[0-9a-f]{0,4}"
+    r"(?:-[0-9a-f]{0,4}(?:-[0-9a-f]{0,12})?)?)?)?"
+)
 
 
 def _text(value: object, field: str) -> str:

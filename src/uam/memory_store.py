@@ -96,6 +96,8 @@ class MemoryStore(Protocol):
 
     def list_pending(self) -> list[MemoryRecord]: ...
 
+    def find_ids(self, prefix: str, limit: int = 2) -> list[str]: ...
+
     def transition(
         self,
         memory_id: str,
@@ -328,6 +330,22 @@ class PostgresMemoryStore:
         except self._psycopg.Error as exc:
             raise MemoryStoreError(f"cannot list pending memories: {exc}") from exc
         return [_record(row) for row in rows]
+
+    def find_ids(self, prefix: str, limit: int = 2) -> list[str]:
+        """Return up to ``limit`` memory ids starting with ``prefix``.
+
+        ``prefix`` must already be restricted to hex digits and hyphens, so
+        it carries no LIKE wildcard.
+        """
+        try:
+            rows = self._conn.execute(
+                "SELECT m.id::text FROM memories m "
+                "WHERE m.id::text LIKE %s ORDER BY m.id LIMIT %s",
+                (prefix + "%", limit),
+            ).fetchall()
+        except self._psycopg.Error as exc:
+            raise MemoryStoreError(f"cannot look up memory ids: {exc}") from exc
+        return [row[0] for row in rows]
 
     def transition(
         self,
