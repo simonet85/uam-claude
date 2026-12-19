@@ -216,6 +216,7 @@ Variables lues dans `.env` (à la racine du dépôt) ou dans l'environnement :
 | `HF_HOME` | Cache du modèle d'embedding | cache Hugging Face par défaut |
 | `UAM_LOG_LEVEL` | Niveau des logs du serveur (sur `stderr`) | `INFO` |
 | `UAM_MCP_WARMUP` | `0` pour ne pas précharger le modèle au démarrage | `1` |
+| `UAM_AGENT` | Nom de l'agent client du serveur MCP (`gemini`, `qoder`…), journalisé et préfixe de la provenance sans `CLAUDE_CODE_SESSION_ID` (ADR-8) | — |
 
 La mémoire reste sur chaque machine : une nouvelle installation part d'une base
 vide.

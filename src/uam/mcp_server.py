@@ -15,6 +15,7 @@ import contextlib
 import json
 import logging
 import os
+import re
 import sys
 import threading
 from collections.abc import Callable, Mapping
@@ -50,11 +51,14 @@ MAX_QUERY_CHARS = 2_000
 MAX_CONTENT_CHARS = 8_000
 MAX_SOURCE_CHARS = 500
 
+AGENT_NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+
 HYPOTHESIS_LABEL = "HYPOTHESIS (unverified: a lead to check, not a fact)"
 VERIFIED_LABEL = "VERIFIED"
 
 INSTRUCTIONS = (
-    "UAM is a local memory built from past Claude Code sessions. "
+    "UAM is a local memory built from past agent sessions, shared by every "
+    "coding agent on this machine. "
     "search_memory returns human-VERIFIED memories by default; hypotheses are "
     "only returned when include_hypotheses is true and are labelled as "
     "unverified leads. save_memory always records a HYPOTHESIS: only a human "
@@ -125,7 +129,7 @@ SAVE_SCHEMA: dict[str, Any] = {
         "source_session_id": {
             "type": "string",
             "maxLength": MAX_SOURCE_CHARS,
-            "description": "Claude Code session the memory comes from.",
+            "description": "Agent session the memory comes from.",
         },
         "source_reference": {
             "type": "string",
@@ -353,11 +357,57 @@ class MemoryBackend:
             self._reset()
 
 
+def parse_agent(value: str | None) -> str | None:
+    """Return the ``UAM_AGENT`` name, or None when unset or malformed."""
+    name = (value or "").strip().lower()
+    if not name:
+        return None
+    if not AGENT_NAME.fullmatch(name):
+        logger.warning("UAM_AGENT ignored: expected a short name such as gemini or qoder")
+        return None
+    return name
+
+
+def client_session_id(env: Mapping[str, str], agent: str | None) -> str | None:
+    """``CLAUDE_CODE_SESSION_ID``, unless another agent launched this server.
+
+    An agent started from a Claude Code session (by a script or the harness)
+    can inherit that variable; its memories must not be filed under the
+    parent Claude session (ADR-8).
+    """
+    session_id = (env.get("CLAUDE_CODE_SESSION_ID") or "").strip() or None
+    if session_id and agent not in (None, "claude"):
+        logger.info("CLAUDE_CODE_SESSION_ID ignored: the client is %s, not Claude Code", agent)
+        return None
+    return session_id
+
+
+def provenance(
+    session_id: str | None, agent: str | None, claimed: str | None
+) -> str | None:
+    """Provenance of a saved memory (ADR-8).
+
+    The client's own session id (``CLAUDE_CODE_SESSION_ID``) is kept as is, so
+    memories keep linking to the imported Claude Code JSONL. Without it, an
+    agent named by ``UAM_AGENT`` prefixes the session it claims: the prefix
+    comes from the harness that launched the server, not from the model.
+    """
+    if session_id:
+        return session_id
+    if agent is None:
+        return claimed
+    claimed = (claimed or "").strip()
+    if claimed.startswith(f"{agent}:"):
+        claimed = claimed[len(agent) + 1 :]
+    return f"{agent}:{claimed or 'unknown'}"[:MAX_SOURCE_CHARS]
+
+
 def _call_tool(
     backend: MemoryBackend,
     name: str,
     arguments: dict[str, Any],
     session_id: str | None = None,
+    agent: str | None = None,
 ) -> dict[str, Any]:
     if name == "search_memory":
         include = bool(arguments.get("include_hypotheses", False))
@@ -378,7 +428,9 @@ def _call_tool(
             arguments["memory_type"],
             # The client's session id beats the agent's claim, which it
             # cannot verify and may invent (principle 3: keep the source).
-            source_session_id=session_id or arguments.get("source_session_id"),
+            source_session_id=provenance(
+                session_id, agent, arguments.get("source_session_id")
+            ),
             source_reference=arguments.get("source_reference"),
             confidence=arguments.get("confidence"),
         )
@@ -387,14 +439,22 @@ def _call_tool(
 
 
 def build_server(
-    backend: MemoryBackend, *, session_id: str | None = None
+    backend: MemoryBackend,
+    *,
+    session_id: str | None = None,
+    agent: str | None = None,
 ) -> Server[Any]:
     """Build the MCP server.
 
     ``session_id`` is the Claude Code session that launched this server
     (``CLAUDE_CODE_SESSION_ID``); it becomes the provenance of every memory
     saved through it, so the memory links back to the imported JSONL.
+    ``agent`` is the client agent named by ``UAM_AGENT`` (ADR-8): every agent
+    has the same two tools as Claude Code, and its name goes into the logs
+    and the provenance.
     """
+    who = agent or "client"
+
     async def list_tools(_ctx: Any, _params: Any) -> types.ListToolsResult:
         return types.ListToolsResult(tools=list(TOOLS))
 
@@ -403,12 +463,12 @@ def build_server(
         try:
             arguments = check_arguments(name, params.arguments)
             payload = await anyio.to_thread.run_sync(
-                _call_tool, backend, name, arguments, session_id
+                _call_tool, backend, name, arguments, session_id, agent
             )
         except (ToolArgumentError, MemoryValidationError) as exc:
             return _error(f"{name}: invalid arguments: {exc}")
         except SecretRejectedError as exc:
-            logger.warning("%s refused by the secret filter: %s", name, exc)
+            logger.warning("%s refused by the secret filter (agent=%s): %s", name, who, exc)
             return _error(
                 f"{name}: content refused, it holds too many secrets ({exc}). "
                 "Rewrite it without credentials."
@@ -419,7 +479,7 @@ def build_server(
         except MemoryStoreError as exc:
             logger.error("%s: memory store unavailable: %s", name, exc)
             return _error(f"{name}: memory database unavailable: {exc}")
-        logger.info("%s ok", name)
+        logger.info("%s ok (agent=%s)", name, who)
         return _result(payload)
 
     return Server(
@@ -480,8 +540,9 @@ async def serve_stdio(
     backend: MemoryBackend,
     warm_up: Callable[[], None] | None = None,
     session_id: str | None = None,
+    agent: str | None = None,
 ) -> None:
-    server = build_server(backend, session_id=session_id)
+    server = build_server(backend, session_id=session_id, agent=agent)
     sys.stdout.flush()
     try:
         async with stdio_server() as (read_stream, write_stream):
@@ -517,10 +578,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     load_project_env()
     logger.info("uam MCP server starting on stdio")
     warm_up = None if os.environ.get("UAM_MCP_WARMUP") == "0" else _warm_up_embedder
-    session_id = (os.environ.get("CLAUDE_CODE_SESSION_ID") or "").strip() or None
+    agent = parse_agent(os.environ.get("UAM_AGENT"))
+    session_id = client_session_id(os.environ, agent)
+    logger.info("client agent: %s", agent or "unnamed")
     if session_id is None:
-        logger.info("no CLAUDE_CODE_SESSION_ID: memories keep the agent's source_session_id")
-    anyio.run(serve_stdio, MemoryBackend(_postgres_factory), warm_up, session_id)
+        logger.info(
+            "no CLAUDE_CODE_SESSION_ID: provenance is %s",
+            f"{agent}:<session>" if agent else "the agent's source_session_id",
+        )
+    anyio.run(
+        serve_stdio, MemoryBackend(_postgres_factory), warm_up, session_id, agent
+    )
     return 0
 
 

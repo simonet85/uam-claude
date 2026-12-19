@@ -21,6 +21,9 @@ from uam.mcp_server import (
     HYPOTHESIS_LABEL,
     MemoryBackend,
     build_server,
+    client_session_id,
+    parse_agent,
+    provenance,
 )
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -511,3 +514,66 @@ def test_agent_session_id_is_kept_without_client_session() -> None:
     )
 
     assert saved.structured_content["source_session_id"] == "s-42"
+
+
+# ADR-8: other agents have the same rights as Claude Code; UAM_AGENT names them.
+
+
+def test_other_agents_get_the_same_two_tools() -> None:
+    harness = Harness()
+    harness.server = build_server(harness.backend, agent="gemini")
+
+    async def scenario():
+        async with Client(harness.server) as client:
+            return await client.list_tools()
+
+    names = sorted(tool.name for tool in anyio.run(scenario).tools)
+    assert names == ["save_memory", "search_memory"]
+
+
+def test_named_agent_can_save_and_read_hypotheses() -> None:
+    harness = Harness()
+    harness.server = build_server(harness.backend, agent="qoder")
+
+    saved = harness.call(
+        "save_memory",
+        {"content": HIBERNATE, "memory_type": "FACT", "source_session_id": "q-7"},
+    )
+    assert not saved.is_error
+    assert saved.structured_content["status"] == "HYPOTHESIS"
+    assert saved.structured_content["source_session_id"] == "qoder:q-7"
+
+    found = harness.call(
+        "search_memory", {"query": HIBERNATE_QUERY, "include_hypotheses": True}
+    )
+    assert found.structured_content["count"] == 1
+
+
+def test_agent_prefix_is_not_doubled_and_defaults_to_unknown() -> None:
+    assert provenance(None, "gemini", "gemini:abc") == "gemini:abc"
+    assert provenance(None, "gemini", None) == "gemini:unknown"
+    assert provenance(None, "gemini", "  ") == "gemini:unknown"
+    assert len(provenance(None, "gemini", "x" * 600)) == 500
+
+
+def test_claude_session_id_stays_unprefixed() -> None:
+    # Claude Code memories must keep linking to the imported JSONL.
+    assert provenance("claude-session-1", "claude", "other") == "claude-session-1"
+    assert provenance(None, None, "s-42") == "s-42"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("gemini", "gemini"), (" Qoder ", "qoder"), ("codex_2", "codex_2"),
+     ("", None), (None, None), ("bad name", None), ("x" * 40, None), ("../a", None)],
+)
+def test_parse_agent(raw, expected) -> None:
+    assert parse_agent(raw) == expected
+
+
+def test_inherited_claude_session_is_ignored_for_another_agent() -> None:
+    env = {"CLAUDE_CODE_SESSION_ID": "parent-claude"}
+    assert client_session_id(env, "qoder") is None
+    assert client_session_id(env, "claude") == "parent-claude"
+    assert client_session_id(env, None) == "parent-claude"
+    assert client_session_id({}, "qoder") is None

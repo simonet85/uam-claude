@@ -30,6 +30,7 @@ modification de ce document passe par un ADR validé avant le code.
 | ADR-5 | Import progressif et idempotent, avec `--dry-run` initial | Accepté |
 | ADR-6 | Un épisode = un tour (message utilisateur → message utilisateur suivant) | Accepté |
 | ADR-7 | Seul le contenu nettoyé est stocké et embeddé | Accepté |
+| ADR-8 | Ouverture aux autres agents, mêmes droits que Claude Code, provenance par agent | Accepté (2026-12-19) |
 
 ### ADR-1 — Cœur Python
 
@@ -144,6 +145,41 @@ d'un seuil, l'événement est exclu ; les rejets sont journalisés sans la valeu
 **Conséquence.** Ni la base, ni les vecteurs, ni les réponses MCP ne peuvent
 contenir un secret détecté. Les embeddings sont calculés sur le texte déjà
 nettoyé.
+
+### ADR-8 — Ouverture aux autres agents (acceptée, 2026-12-19)
+
+**Contexte.** Le harnais `apparchidoc-harness` branche uam sur Gemini CLI et
+Qoder en plus de Claude Code, et doit pouvoir en ajouter d'autres (Codex,
+Grok). La mission classait « autres agents » en V3, « uniquement après revue
+de ce qui peut quitter le poste ». Tout souvenir renvoyé par `search_memory`
+part vers le fournisseur de l'agent, comme il part déjà vers Anthropic avec
+Claude Code.
+
+**Revue.** Faite par l'utilisateur le 2026-12-19. Une proposition plus
+restrictive (lecture seule des souvenirs `VERIFIED` pour les autres agents)
+a été écartée : décision de leur donner **les mêmes droits que Claude Code**.
+
+**Décision.**
+1. Tout agent client a les deux mêmes outils : `search_memory` (avec
+   `include_hypotheses`) et `save_memory`, qui n'enregistre que des
+   `HYPOTHESIS`. Le filtre de secrets (ADR-7) s'applique à tous.
+2. `validate`, `reject` et `obsolete` restent hors MCP, réservés à l'humain
+   (ADR-4), quel que soit l'agent.
+3. `UAM_AGENT=<nom>` (minuscules, chiffres, `_`, `-`, 32 caractères au plus ;
+   sinon ignoré) nomme l'agent client. Il est journalisé, et sert de préfixe
+   à la provenance (`<agent>:<session déclarée>`, `<agent>:unknown` à défaut)
+   quand `CLAUDE_CODE_SESSION_ID` est absent. Le préfixe vient du lanceur du
+   serveur, pas du modèle.
+4. Avec `CLAUDE_CODE_SESSION_ID`, la provenance reste l'identifiant de session
+   brut, pour garder le lien avec le JSONL importé.
+   Si `UAM_AGENT` nomme un autre agent que `claude`, cette variable est
+   ignorée : elle a été héritée d'une session Claude parente (constaté au
+   test du 2026-12-19 : un souvenir de Qoder classé sous la session Claude).
+5. L'import des sessions des autres agents (`uam-import`) reste en V3.
+
+**Conséquence.** La V3 est ouverte pour les agents clients (lecture et
+proposition d'hypothèses) ; la réplication VPS et l'import multi-agents
+restent en V3. Sans `UAM_AGENT`, le comportement V1 est inchangé.
 
 ## 3. Vue d'ensemble
 

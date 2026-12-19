@@ -49,7 +49,7 @@ d'affirmations non vérifiées.
 | --- | --- |
 | V1 | Graphify, Obsidian, autres agents IA, outils professionnels, réplication VPS, consolidation par agent de réflexion périodique |
 | V2 | Graphify / Obsidian (après validation de la V1) |
-| V3 | Autres agents et réplication VPS, uniquement après revue de ce qui peut quitter le poste |
+| V3 | Autres agents et réplication VPS, uniquement après revue de ce qui peut quitter le poste (accès MCP des agents clients ouvert par l'ADR-8, 2026-12-19) |
 
 ## Principes non négociables
 
